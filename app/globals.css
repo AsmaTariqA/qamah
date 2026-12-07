@@ -1,26 +1,260 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Qamah tokens. Palette: paper, ink, seal, and ink at fixed opacities.
+ * See DESIGN.md. Spacing sits on Tailwind's 4px grid.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: #fffaf0;
+  --color-ink: #003049;
+  --color-seal: #841400;
+  --color-seal-deep: #6c1000;
+  --color-muted: rgb(0 48 73 / 0.68);
+  --color-faint: rgb(0 48 73 / 0.42);
+  --color-rule: rgb(0 48 73 / 0.12);
+  --color-wash: rgb(0 48 73 / 0.04);
+  --color-wash-strong: rgb(0 48 73 / 0.07);
+
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-kufi: var(--font-reem-kufi), serif;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* The paper shifts slightly with the arc. data-arc is set on <html>. */
+:root {
+  --paper: #fdf0d5;
+}
+:root[data-arc="ramadan"] {
+  --paper: #fbedd2;
+}
+:root[data-arc="last-ten"] {
+  --paper: #f8e8cc;
+}
+:root[data-arc="after"] {
+  --paper: #fcf0da;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  transition: background-color 400ms var(--ease-out-soft);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Type scale ---------- */
+
+.t-display {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .t-display {
+    font-size: 44px;
+  }
+}
+@media (min-width: 1280px) {
+  .t-display {
+    font-size: 52px;
+  }
+}
+.t-heading {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 400;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .t-heading {
+    font-size: 36px;
+  }
+}
+.t-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 400;
+}
+@media (min-width: 768px) {
+  .t-title {
+    font-size: 24px;
+  }
+}
+.t-letter {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.65;
+  font-weight: 400;
+}
+.t-body {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.t-ui {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.t-meta {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.t-arabic {
+  font-family: var(--font-kufi);
+}
+
+/* ---------- Letters: a deckled edge ---------- */
+
+.deckle {
+  -webkit-mask: url("/deckle.svg") center / 100% 100% no-repeat;
+  mask: url("/deckle.svg") center / 100% 100% no-repeat;
+}
+
+/* The one soft shadow: under the sealed envelope. */
+.envelope-shadow {
+  filter: drop-shadow(0 12px 16px rgb(0 48 73 / 0.14));
+}
+
+/* ---------- Stamps ---------- */
+
+.stamp {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-ink);
+  overflow: hidden;
+  flex: none;
+}
+.stamp[data-size="sm"] {
+  width: 14px;
+  height: 14px;
+  border-width: 1px;
+}
+.stamp[data-mark="adjust"] {
+  border-style: dashed;
+  border-color: var(--color-faint);
+}
+.stamp[data-mark="none"] {
+  border-color: var(--color-rule);
+}
+.stamp .ink {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  border-radius: 9999px;
+  transform: scale(0);
+  transition: transform 150ms var(--ease-out-soft);
+}
+.stamp[data-pressed="true"] .ink {
+  transform: scale(1);
+}
+.stamp[data-mark="backup"] .ink {
+  border-radius: 0;
+  right: 50%;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.stamp[data-mark="backup"][data-pressed="true"] .ink {
+  transform: scaleX(1);
+}
+.stamp[data-mark="partial"] .ink {
+  inset: 30%;
+}
+.stamp[data-mark="adjust"] .ink {
+  inset: 36%;
+  background: var(--color-faint);
+}
+.stamp[data-mark="adjust"][data-pressed="true"] {
+  border-color: var(--color-ink);
+}
+.stamp .hint {
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  background: var(--color-ink);
+}
+.stamp[data-mark="backup"] .hint {
+  right: 50%;
+}
+.stamp[data-mark="partial"] .hint {
+  inset: 30%;
+  border-radius: 9999px;
+}
+.stamp[data-mark="adjust"] .hint {
+  display: none;
+}
+
+/* ---------- The seal ---------- */
+
+@keyframes seal-break-left {
+  to {
+    transform: translate(-14px, 10px) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes seal-break-right {
+  to {
+    transform: translate(14px, 12px) rotate(16deg);
+    opacity: 0;
+  }
+}
+.seal-breaking .seal-left {
+  animation: seal-break-left 900ms ease-in forwards;
+}
+.seal-breaking .seal-right {
+  animation: seal-break-right 900ms ease-in forwards;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rise-in {
+  animation: rise-in 320ms var(--ease-out-soft) both;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  .stamp .ink {
+    transition: none;
+  }
+  .rise-in,
+  .seal-breaking .seal-left,
+  .seal-breaking .seal-right {
+    animation-duration: 1ms;
+  }
 }
