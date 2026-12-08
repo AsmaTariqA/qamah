@@ -22,6 +22,8 @@ create table if not exists public.setups (
   improve           text not null check (char_length(improve) between 1 and 500),
   available_minutes smallint not null check (available_minutes between 5 and 600),
   responsibilities  text[] not null default '{}',
+  -- Moon sighting differs by country: days from the estimated first of Ramadan.
+  start_offset      smallint not null default 0 constraint setups_start_offset_range check (start_offset between -1 and 2),
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
@@ -80,6 +82,17 @@ create table if not exists public.checkins (
   unique (commitment_id, on_date)
 );
 create index if not exists checkins_user_date on public.checkins (user_id, on_date);
+
+-- ---------------------------------------------------------------------
+-- Rest days: illness, travel, a break from prayer. No reason is stored.
+-- The dip logic skips them; they are never soft days.
+-- ---------------------------------------------------------------------
+create table if not exists public.rest_days (
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  on_date     date not null,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, on_date)
+);
 
 -- ---------------------------------------------------------------------
 -- The sealed letter to week-two self. One per person.
@@ -147,6 +160,7 @@ alter table public.stranger_letters  enable row level security;
 alter table public.letter_deliveries enable row level security;
 alter table public.reflections       enable row level security;
 alter table public.shawwal_fasts     enable row level security;
+alter table public.rest_days         enable row level security;
 
 create policy "own setup" on public.setups
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -186,6 +200,9 @@ create policy "own reflection" on public.reflections
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 create policy "own shawwal" on public.shawwal_fasts
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy "own rest days" on public.rest_days
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------------------------------------------------------------------

@@ -1,10 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { readArc } from "@/lib/arc";
+import { getStartOffset } from "@/lib/data";
+import { startChoices, startOffsetOf } from "@/lib/ramadan-day";
 import { getSession } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader, SectionTitle } from "@/components/ui/layout";
 import { AppShell, NoSession, PublicShell, ShellLoading } from "@/components/app/shell";
+import { StartDatePicker } from "@/components/app/start-date";
 import { deleteMyData, signOut } from "./actions";
 import { ConfirmDelete } from "./confirm-delete";
 
@@ -28,6 +31,8 @@ async function AccountContent() {
       </PublicShell>
     );
   }
+
+  const prepared = !session.isGuest && (await getStartOffset(session.supabase)) !== null;
 
   return (
     <AppShell arc={arc}>
@@ -56,6 +61,17 @@ async function AccountContent() {
             </Button>
           </form>
         </Card>
+
+        {prepared && (
+          <Card className="flex flex-col gap-4">
+            <SectionTitle>Your Ramadan dates</SectionTitle>
+            <p className="t-ui text-muted-foreground">
+              Ramadan starts on different days in different countries. Pick the first day where you are, and your
+              day numbers, letters and Eid follow it.
+            </p>
+            <StartDatePicker choices={startChoices()} value={startOffsetOf(arc)} />
+          </Card>
+        )}
 
         <Card className="flex flex-col gap-3">
           <SectionTitle>Privacy</SectionTitle>

@@ -1,7 +1,8 @@
 "use server";
 
 import { readArc } from "@/lib/arc";
-import { CHECK_STATES, type CheckState } from "@/lib/ramadan-day";
+import { CHECK_STATES, START_OFFSETS, type CheckState } from "@/lib/ramadan-day";
+import { writeStartCookie } from "@/lib/start";
 import { requireSession } from "@/lib/supabase/server";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -96,5 +97,47 @@ export async function adjustCommitment(commitmentId: string, input: AdjustInput)
     to_minutes: gm,
     kind: "smaller",
   });
+  return { ok: true };
+}
+
+/**
+ * Marks today as a rest day (illness, travel, a break from prayer), or takes
+ * it back. No reason is asked or stored. Today's check-ins are cleared, so a
+ * rest day never reads as a soft one.
+ */
+export async function setRestDay(resting: boolean): Promise<Result> {
+  const { arc } = await readArc();
+  if (arc.phase !== "ramadan" && arc.phase !== "after") return { ok: false, error: "Rest days are for the month and after." };
+  const { supabase, userId } = await requireSession();
+
+  if (!resting) {
+    const { error } = await supabase.from("rest_days").delete().eq("user_id", userId).eq("on_date", arc.date);
+    if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    return { ok: true };
+  }
+
+  const { error } = await supabase
+    .from("rest_days")
+    .upsert({ user_id: userId, on_date: arc.date }, { onConflict: "user_id,on_date", ignoreDuplicates: true });
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  await supabase.from("checkins").delete().eq("user_id", userId).eq("on_date", arc.date);
+  return { ok: true };
+}
+
+/**
+ * Sets which day Ramadan began for this person, as an offset from the
+ * estimate. Saved with their setup and mirrored into the arc's cookie.
+ */
+export async function setStartOffset(offset: number): Promise<Result> {
+  if (!(START_OFFSETS as readonly number[]).includes(offset)) return { ok: false, error: "Pick one of the dates." };
+  const { supabase, userId } = await requireSession();
+  const { data, error } = await supabase
+    .from("setups")
+    .update({ start_offset: offset, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .select("user_id");
+  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  if (!data?.length) return { ok: false, error: "Prepare your plan first." };
+  await writeStartCookie(offset);
   return { ok: true };
 }

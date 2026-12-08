@@ -13,7 +13,7 @@ export function StampMark({
   pressed = true,
   size = "md",
 }: {
-  state: CheckState | "none";
+  state: CheckState | "rest" | "none";
   pressed?: boolean;
   size?: "md" | "sm";
 }) {

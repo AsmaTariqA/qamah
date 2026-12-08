@@ -6,6 +6,7 @@ import {
   getCheckins,
   getCommitments,
   getReflection,
+  getRestDays,
   getSelfLetter,
   hasPrepared,
   hasStrangerLetter,
@@ -17,6 +18,8 @@ import {
   countReturns,
   isDipActive,
   isStruggling,
+  startChoices,
+  startOffsetOf,
   weekOf,
 } from "@/lib/ramadan-day";
 import { getSession } from "@/lib/supabase/server";
@@ -25,6 +28,7 @@ import { AppShell, NoSession, PublicShell, ShellLoading, arcLabel } from "@/comp
 import { ButtonLink } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/layout";
 import { PlanList } from "@/components/app/plan-list";
+import { StartDatePicker } from "@/components/app/start-date";
 import { TodayScreen } from "./today-screen";
 
 export const metadata: Metadata = { title: "Today" };
@@ -80,6 +84,15 @@ async function TodayContent() {
         <Card padding="none">
           <PlanList commitments={commitments} />
         </Card>
+        <Card className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="t-title">When does Ramadan begin where you are?</h2>
+            <p className="t-ui text-muted-foreground">
+              It depends on the moon sighting. Change it any time, even after the month starts.
+            </p>
+          </div>
+          <StartDatePicker choices={startChoices()} value={startOffsetOf(arc)} />
+        </Card>
       </AppShell>
     );
   }
@@ -128,8 +141,9 @@ async function TodayContent() {
     );
   }
 
-  const [checkins, letter, delivered, ramadanCommitments] = await Promise.all([
+  const [checkins, rest, letter, delivered, ramadanCommitments] = await Promise.all([
     getCheckins(supabase),
+    getRestDays(supabase),
     getSelfLetter(supabase),
     hasStrangerLetter(supabase),
     mode === "ramadan" ? Promise.resolve(commitments) : getCommitments(supabase, "ramadan"),
@@ -163,18 +177,25 @@ async function TodayContent() {
         today={today}
         week={week}
         struggling={commitments.filter((c) => isStruggling(c.id, arc.date, mine)).map((c) => c.id)}
-        dip={isDipActive(arc, mine)}
-        returns={countReturns(arc.date, mine)}
+        resting={rest.includes(arc.date)}
+        dip={isDipActive(arc, mine, rest)}
+        returns={countReturns(arc.date, mine, rest)}
+        start={
+          mode === "ramadan" && arc.day !== null && arc.day <= 2
+            ? { choices: startChoices(), value: startOffsetOf(arc) }
+            : null
+        }
         reflectOpen={mode === "ramadan" && canReflect(arc)}
         letter={
           letter && mode === "ramadan"
-            ? { canOpen: canOpenSelfLetter(arc, mine), body: letter.opened_at ? letter.body : null }
+            ? { canOpen: canOpenSelfLetter(arc, mine, rest), body: letter.opened_at ? letter.body : null }
             : null
         }
         stranger={mode === "ramadan" ? { canReceive: canReceiveStrangerLetter(arc), letter: stranger, delivered } : null}
         ledger={{
           commitments: ramadanCommitments,
           checkins: checkins.filter((c) => ramadanIds.has(c.commitment_id)),
+          rest,
         }}
       />
     </AppShell>

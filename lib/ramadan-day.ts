@@ -22,6 +22,8 @@ export type Arc = {
   lastTen: boolean;
   /** Calendar date the arc was computed for, as YYYY-MM-DD. */
   date: string;
+  /** The first of Ramadan for this person, as YYYY-MM-DD (RAMADAN.start plus their offset). */
+  start: string;
 };
 
 /**
@@ -38,6 +40,20 @@ export const RAMADAN = {
 export const DEMO_COOKIE = "qamah_demo_date";
 /** Cookie holding the visitor's IANA time zone, set by the browser. */
 export const TZ_COOKIE = "qamah_tz";
+/** Cookie mirroring the person's saved start-date offset (setups.start_offset). */
+export const START_COOKIE = "qamah_start_offset";
+
+/**
+ * Moon sighting differs by country, so each person can move their first of
+ * Ramadan from the estimate: a day earlier, or up to two days later.
+ */
+export const START_OFFSETS = [-1, 0, 1, 2] as const;
+export type StartOffset = (typeof START_OFFSETS)[number];
+
+export function toStartOffset(value: unknown): StartOffset {
+  const n = Number(value);
+  return (START_OFFSETS as readonly number[]).includes(n) ? (n as StartOffset) : 0;
+}
 
 const MS_PER_DAY = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,17 +95,21 @@ function calendarDate(now: Date, timeZone?: string): string {
 
 /**
  * Computes the arc. Pass `date` (YYYY-MM-DD) to pin a specific day, for demo
- * mode or tests; otherwise it reads the clock in `timeZone`.
+ * mode or tests; otherwise it reads the clock in `timeZone`. `startOffset`
+ * moves this person's first of Ramadan (see START_OFFSETS).
  */
-export function getArc(options: { date?: string; timeZone?: string; now?: Date } = {}): Arc {
+export function getArc(
+  options: { date?: string; timeZone?: string; now?: Date; startOffset?: number } = {},
+): Arc {
   const date = options.date ?? calendarDate(options.now ?? new Date(), options.timeZone);
-  const start = dayNumber(RAMADAN.start);
+  const start = dayNumber(RAMADAN.start) + toStartOffset(options.startOffset);
   const eid = start + RAMADAN.length;
   const today = dayNumber(date);
 
   const base = {
     length: RAMADAN.length,
     date,
+    start: isoFromDayNumber(start),
     day: null,
     daysUntil: null,
     daysSinceEid: null,
@@ -109,14 +129,37 @@ export function getArc(options: { date?: string; timeZone?: string; now?: Date }
   return { ...base, phase: "after", daysSinceEid: today - eid };
 }
 
-/** The calendar date of a given Ramadan day (1-based), as YYYY-MM-DD. */
-export function dateOfRamadanDay(day: number): string {
-  return isoFromDayNumber(dayNumber(RAMADAN.start) + day - 1);
+/** The calendar date of a given Ramadan day (1-based), as YYYY-MM-DD. Pass `arc.start` for this person's month. */
+export function dateOfRamadanDay(day: number, start: string = RAMADAN.start): string {
+  return isoFromDayNumber(dayNumber(start) + day - 1);
 }
 
 /** The calendar date `offset` days after Eid al-Fitr (0 is Eid), as YYYY-MM-DD. */
-export function dateAfterEid(offset = 0): string {
-  return isoFromDayNumber(dayNumber(RAMADAN.start) + RAMADAN.length + offset);
+export function dateAfterEid(offset = 0, start: string = RAMADAN.start): string {
+  return isoFromDayNumber(dayNumber(start) + RAMADAN.length + offset);
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Mon 8 Feb" for a YYYY-MM-DD date. Pure: never reads the clock. */
+export function formatDay(iso: string): string {
+  const n = dayNumber(iso);
+  const [, m, d] = iso.split("-").map(Number);
+  return `${WEEKDAYS[(n + 4) % 7]} ${d} ${MONTHS[m - 1]}`;
+}
+
+/** The first-of-Ramadan dates a person can choose from, with the offset each one saves. */
+export function startChoices(): { offset: StartOffset; date: string; label: string }[] {
+  return START_OFFSETS.map((offset) => {
+    const date = isoFromDayNumber(dayNumber(RAMADAN.start) + offset);
+    return { offset, date, label: formatDay(date) };
+  });
+}
+
+/** This person's offset, read back from their arc. */
+export function startOffsetOf(arc: Arc): StartOffset {
+  return toStartOffset(dayNumber(arc.start) - dayNumber(RAMADAN.start));
 }
 
 /** The points of the arc the demo slider jumps between. */
@@ -176,21 +219,39 @@ export function isSoftDate(date: string, checkins: DatedCheck[]): boolean {
 }
 
 /**
- * Dip mode: during Ramadan, from Day 3, when the two days before today were
- * both soft. Week two (Days 8–14) is gentle by default.
+ * The `count` most recent dates before `date`, skipping rest days and never
+ * before `floor`, newest first. Rest days (illness, travel, a break from
+ * prayer) are not soft days: they are simply not counted.
  */
-export function isDipActive(arc: Arc, checkins: DatedCheck[]): boolean {
+export function workingDatesBefore(date: string, count: number, rest: string[], floor: string): string[] {
+  const resting = new Set(rest);
+  const out: string[] = [];
+  for (let d = addDays(date, -1); d >= floor && out.length < count; d = addDays(d, -1)) {
+    if (!resting.has(d)) out.push(d);
+  }
+  return out;
+}
+
+/**
+ * Dip mode: during Ramadan, when the last two days that weren't rest days
+ * were both soft. In week two (Days 8–14), when most plans thin out, one soft
+ * day of those two is enough. Never on a rest day itself.
+ */
+export function isDipActive(arc: Arc, checkins: DatedCheck[], rest: string[] = []): boolean {
   if (arc.phase !== "ramadan" || arc.day === null) return false;
-  if (arc.day >= WEEK_TWO_FROM && arc.day <= WEEK_TWO_FROM + 6) return true;
-  if (arc.day < 3) return false;
-  return isSoftDate(addDays(arc.date, -1), checkins) && isSoftDate(addDays(arc.date, -2), checkins);
+  if (rest.includes(arc.date)) return false;
+  const recent = workingDatesBefore(arc.date, 2, rest, arc.start);
+  if (recent.length < 2) return false;
+  const soft = recent.filter((d) => isSoftDate(d, checkins)).length;
+  const weekTwo = arc.day >= WEEK_TWO_FROM && arc.day <= WEEK_TWO_FROM + 6;
+  return weekTwo ? soft >= 1 : soft === 2;
 }
 
 /** The sealed letter opens around week two: from Day 8, or earlier if a dip arrives first. */
-export function canOpenSelfLetter(arc: Arc, checkins: DatedCheck[]): boolean {
+export function canOpenSelfLetter(arc: Arc, checkins: DatedCheck[], rest: string[] = []): boolean {
   if (arc.phase === "eid" || arc.phase === "after") return true;
   if (arc.phase !== "ramadan" || arc.day === null) return false;
-  return arc.day >= WEEK_TWO_FROM || isDipActive(arc, checkins);
+  return arc.day >= WEEK_TWO_FROM || isDipActive(arc, checkins, rest);
 }
 
 /** The stranger letter can be received once, from week two onward. */
@@ -224,8 +285,10 @@ export function isStruggling(commitmentId: string, uptoDate: string, checkins: D
  * Returns, not streaks: how many times someone came back. A return is a date
  * a commitment was kept (completed, partial or backup) right after a date it
  * wasn't (unmarked or "adjust"), counted per commitment, never the first mark.
+ * Rest days are skipped over: resting is not lapsing.
  */
-export function countReturns(uptoDate: string, checkins: DatedCheck[]): number {
+export function countReturns(uptoDate: string, checkins: DatedCheck[], rest: string[] = []): number {
+  const resting = new Set(rest);
   const byCommitment = new Map<string, Map<string, CheckState>>();
   for (const c of checkins) {
     if (c.on_date > uptoDate) continue;
@@ -237,10 +300,13 @@ export function countReturns(uptoDate: string, checkins: DatedCheck[]): number {
   for (const dates of byCommitment.values()) {
     const first = [...dates.keys()].sort()[0];
     for (let d = addDays(first, 1); d <= uptoDate; d = addDays(d, 1)) {
+      if (resting.has(d)) continue;
+      let prev = addDays(d, -1);
+      while (prev > first && resting.has(prev)) prev = addDays(prev, -1);
       const today = dates.get(d);
-      const yesterday = dates.get(addDays(d, -1));
+      const before = dates.get(prev);
       const kept = today === "completed" || today === "partial" || today === "backup";
-      const lapsed = yesterday === undefined || yesterday === "adjust";
+      const lapsed = before === undefined || before === "adjust";
       if (kept && lapsed) returns++;
     }
   }

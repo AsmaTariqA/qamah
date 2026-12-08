@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import type { Arc, CheckState } from "@/lib/ramadan-day";
+import type { Arc, CheckState, StartOffset } from "@/lib/ramadan-day";
 import { SLOT_LABELS, type Commitment, type DatedCheck, type StrangerLetter } from "@/lib/types";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, ErrorText, PageHeader, SectionTitle, Stat, sectionNumber } from "@/components/ui/layout";
@@ -10,7 +10,8 @@ import { Field, Input } from "@/components/ui/form";
 import { CheckIn } from "@/components/ui/stamp";
 import { SelfLetterCard, StrangerLetterCard } from "@/components/app/letters";
 import { MonthLedger } from "@/components/app/month-ledger";
-import { adjustCommitment, setCheckin } from "./actions";
+import { StartDatePicker } from "@/components/app/start-date";
+import { adjustCommitment, setCheckin, setRestDay } from "./actions";
 
 type Props = {
   arc: Arc;
@@ -19,16 +20,20 @@ type Props = {
   today: Record<string, CheckState>;
   week: Record<string, number>;
   struggling: string[];
+  resting: boolean;
   dip: boolean;
   returns: number;
   reflectOpen: boolean;
   letter: { canOpen: boolean; body: string | null } | null;
   stranger: { canReceive: boolean; letter: StrangerLetter | null; delivered: boolean } | null;
-  ledger: { commitments: Commitment[]; checkins: DatedCheck[] };
+  ledger: { commitments: Commitment[]; checkins: DatedCheck[]; rest: string[] };
+  /** Days 1–2 only: confirm the first of Ramadan. */
+  start: { choices: { offset: StartOffset; label: string }[]; value: StartOffset } | null;
 };
 
 export function TodayScreen(props: Props) {
-  const { arc, mode, commitments, today, week, struggling, dip, returns, reflectOpen, letter, stranger, ledger } = props;
+  const { arc, mode, commitments, today, week, struggling, resting, dip, returns, reflectOpen, letter, stranger, ledger, start } =
+    props;
   const router = useRouter();
   const [marks, setMark] = useOptimistic(today, (current, next: { id: string; state: CheckState }) => ({
     ...current,
@@ -53,11 +58,14 @@ export function TodayScreen(props: Props) {
 
   const meta =
     mode === "ramadan"
-      ? `Day ${arc.day} of ${arc.length}${dip ? " · Hold the backup" : arc.lastTen ? " · The last ten nights" : ""}`
-      : `${arc.daysSinceEid} ${arc.daysSinceEid === 1 ? "day" : "days"} since Eid`;
+      ? `Day ${arc.day} of ${arc.length}${
+          resting ? " · Rest day" : dip ? " · Hold the backup" : arc.lastTen ? " · The last ten nights" : ""
+        }`
+      : `${arc.daysSinceEid} ${arc.daysSinceEid === 1 ? "day" : "days"} since Eid${resting ? " · Rest day" : ""}`;
 
-  const title =
-    mode === "after"
+  const title = resting
+    ? "Rest today."
+    : mode === "after"
       ? "Ordinary days count too."
       : dip
         ? "Your backup is enough today."
@@ -71,7 +79,9 @@ export function TodayScreen(props: Props) {
         meta={meta}
         title={title}
         description={
-          dip ? (
+          resting ? (
+            <p>A rest day isn&apos;t a missed day. Nothing today counts against you, and your plan is here tomorrow.</p>
+          ) : dip ? (
             <p>This is the stretch where most plans thin out. Doing the small version is still doing it.</p>
           ) : (
             <p>
@@ -90,19 +100,38 @@ export function TodayScreen(props: Props) {
 
       {mode === "ramadan" && arc.day !== null && <DayStrip day={arc.day} length={arc.length} />}
 
+      {start && (
+        <Card className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="t-title">Did Ramadan begin on the right day for you?</h2>
+            <p className="t-ui text-muted-foreground">
+              The moon is sighted on different nights in different places. Pick your first day and Qamah follows it.
+            </p>
+          </div>
+          <StartDatePicker choices={start.choices} value={start.value} label="Ramadan began for me on" />
+        </Card>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
         <div className="flex flex-col gap-4">
-          {commitments.map((c, i) => (
-            <CommitmentCard
-              key={c.id}
-              n={i + 1}
-              commitment={c}
-              mark={marks[c.id]}
-              weekCount={mode === "after" ? week[c.id] : null}
-              struggling={struggling.includes(c.id) || marks[c.id] === "adjust"}
-              onPress={(state) => press(c.id, state)}
-            />
-          ))}
+          {resting ? (
+            <RestDay />
+          ) : (
+            <>
+              {commitments.map((c, i) => (
+                <CommitmentCard
+                  key={c.id}
+                  n={i + 1}
+                  commitment={c}
+                  mark={marks[c.id]}
+                  weekCount={mode === "after" ? week[c.id] : null}
+                  struggling={struggling.includes(c.id) || marks[c.id] === "adjust"}
+                  onPress={(state) => press(c.id, state)}
+                />
+              ))}
+              <RestDayOffer />
+            </>
+          )}
           {error && <ErrorText>{error}</ErrorText>}
         </div>
 
@@ -128,7 +157,7 @@ export function TodayScreen(props: Props) {
       {ledger.commitments.length > 0 && (
         <Card className="flex flex-col gap-5">
           <SectionTitle meta="Your month">The page so far</SectionTitle>
-          <MonthLedger arc={arc} commitments={ledger.commitments} checkins={ledger.checkins} />
+          <MonthLedger arc={arc} commitments={ledger.commitments} checkins={ledger.checkins} rest={ledger.rest} />
         </Card>
       )}
     </>
@@ -176,6 +205,99 @@ function CommitmentCard({
       <CheckIn label={`Check in: ${planned}`} value={mark} onPress={onPress} />
       {struggling && <Adjust commitment={c} />}
     </Card>
+  );
+}
+
+/** Practices that still fit a rest day, whatever the reason for it. */
+const REST_PRACTICES = [
+  { title: "Dhikr", body: "SubhanAllah, Alhamdulillah, Allahu Akbar, a few times each, whenever you think of it." },
+  { title: "Dua", body: "One honest dua, in your own words, at iftar time." },
+  { title: "Listen", body: "Listen to a few minutes of Quran, lying down if you need to." },
+  { title: "Give", body: "Send a small sadaqah, or a kind message to someone who's struggling." },
+];
+
+/** Today as a rest day: no check-ins, a few gentle things that still fit, and a way back. */
+function RestDay() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function back() {
+    setError(null);
+    startTransition(async () => {
+      const result = await setRestDay(false);
+      if (!result.ok) setError(result.error);
+      router.refresh();
+    });
+  }
+
+  return (
+    <Card as="section" className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <h2 className="t-title">If you&apos;d like something small</h2>
+        <p className="t-ui text-muted-foreground">None of these are goals. They&apos;re here if they help.</p>
+      </div>
+      <ul className="flex flex-col gap-4">
+        {REST_PRACTICES.map((p, i) => (
+          <li key={p.title} className="flex items-start gap-4">
+            <span className="t-meta w-6 flex-none pt-1 text-faint">{sectionNumber(i + 1)}</span>
+            <span className="flex flex-col gap-0.5">
+              <span className="t-ui font-medium">{p.title}</span>
+              <span className="t-ui text-muted-foreground">{p.body}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Button variant="ghost" size="sm" disabled={pending} onClick={back} className="self-start">
+        {pending ? "Saving…" : "I'm back today: show my plan"}
+      </Button>
+      {error && <ErrorText>{error}</ErrorText>}
+    </Card>
+  );
+}
+
+/** The quiet way in: a rest day for illness, travel or a break from prayer. No reason is asked. */
+function RestDayOffer() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function rest() {
+    setError(null);
+    startTransition(async () => {
+      const result = await setRestDay(true);
+      if (!result.ok) setError(result.error);
+      router.refresh();
+    });
+  }
+
+  if (!open) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="self-start">
+        + Take a rest day
+      </Button>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] bg-wash p-4 md:p-5">
+      <div className="flex flex-col gap-1">
+        <span className="t-ui font-medium">Rest day: illness, travel, or a break from prayer.</span>
+        <span className="t-ui text-muted-foreground">
+          Today won&apos;t count as a hard day, and nothing asks why. Today&apos;s check-ins are cleared.
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" size="sm" disabled={pending} onClick={rest}>
+          {pending ? "Saving…" : "Rest today"}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          − Not now
+        </Button>
+      </div>
+      {error && <ErrorText>{error}</ErrorText>}
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { syncStartCookie } from "@/lib/start";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { status: "idle" | "error"; message?: string };
@@ -58,6 +59,7 @@ export async function signInWithGoogleCode(code: string, nextParam: string): Pro
   });
   if (error) return { status: "error", message: "Sign-in didn't finish. Try again." };
 
+  await syncStartCookie(supabase);
   redirect(next);
 }
 

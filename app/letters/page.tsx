@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { readArc } from "@/lib/arc";
-import { getCheckins, getSelfLetter, hasStrangerLetter } from "@/lib/data";
+import { getCheckins, getRestDays, getSelfLetter, hasStrangerLetter } from "@/lib/data";
 import { canOpenSelfLetter, canReceiveStrangerLetter } from "@/lib/ramadan-day";
 import { getSession } from "@/lib/supabase/server";
 import type { StrangerLetter } from "@/lib/types";
@@ -31,9 +31,10 @@ async function LettersContent() {
     );
   }
   const { supabase } = session;
-  const [letter, checkins, delivered] = await Promise.all([
+  const [letter, checkins, rest, delivered] = await Promise.all([
     getSelfLetter(supabase),
     getCheckins(supabase),
+    getRestDays(supabase),
     hasStrangerLetter(supabase),
   ]);
   let stranger: StrangerLetter | null = null;
@@ -41,7 +42,7 @@ async function LettersContent() {
     const { data } = await supabase.rpc("receive_stranger_letter");
     stranger = ((data ?? []) as StrangerLetter[])[0] ?? null;
   }
-  const canOpen = canOpenSelfLetter(arc, checkins);
+  const canOpen = canOpenSelfLetter(arc, checkins, rest);
 
   return (
     <AppShell arc={arc}>

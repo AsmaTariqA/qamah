@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deleteAllMyData, getCommitments } from "@/lib/data";
-import { DEMO_COMMITMENTS, DEMO_LETTER, DEMO_SETUP, demoState } from "@/lib/demo";
+import { DEMO_COMMITMENTS, DEMO_LETTER, DEMO_REST_DAYS, DEMO_SETUP, demoState } from "@/lib/demo";
 import { buildDailyPlan } from "@/lib/planner";
 import { DEMO_COOKIE, DEMO_JUMPS, RAMADAN, dateOfRamadanDay, getArc, isISODate } from "@/lib/ramadan-day";
 import { createClient, getSession } from "@/lib/supabase/server";
@@ -67,14 +67,25 @@ async function seedCheckinsBefore(supabase: SupabaseClient, userId: string, date
     arc.phase === "ramadan" && arc.day !== null ? arc.day - 1 : arc.phase === "before" ? 0 : RAMADAN.length;
   if (lastDay < 1) return;
 
+  const restDays = DEMO_REST_DAYS.filter((d) => d <= lastDay);
+  if (restDays.length > 0) {
+    const { error: restError } = await supabase.from("rest_days").upsert(
+      restDays.map((d) => ({ user_id: userId, on_date: dateOfRamadanDay(d) })),
+      { onConflict: "user_id,on_date", ignoreDuplicates: true },
+    );
+    if (restError) throw restError;
+  }
+
   const commitments = await getCommitments(supabase, "ramadan");
   const rows = commitments.flatMap((c, index) =>
-    Array.from({ length: lastDay }, (_, d) => ({
-      user_id: userId,
-      commitment_id: c.id,
-      on_date: dateOfRamadanDay(d + 1),
-      state: demoState(index, d + 1),
-    })),
+    Array.from({ length: lastDay }, (_, d) => d + 1)
+      .filter((day) => !restDays.includes(day))
+      .map((day) => ({
+        user_id: userId,
+        commitment_id: c.id,
+        on_date: dateOfRamadanDay(day),
+        state: demoState(index, day),
+      })),
   );
   const { error } = await supabase
     .from("checkins")

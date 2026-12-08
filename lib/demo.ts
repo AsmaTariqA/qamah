@@ -43,6 +43,9 @@ You set those backups because you knew this week would come, and you wanted to b
 
 Come back tonight. That's all.`;
 
+/** Ramadan days the sample person took as rest days (a fever mid-month). */
+export const DEMO_REST_DAYS = [16];
+
 /**
  * The demo month. A strong start, two soft days (6–7) that bring on the dip,
  * Taraweeh getting hard around days 9–10 so Qamah offers a smaller version,

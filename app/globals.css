@@ -281,6 +281,14 @@
 .stamp[data-mark="none"] {
   border-color: var(--color-rule);
 }
+/* A rest day: a faint ring with a level line, neither kept nor missed. */
+.stamp[data-mark="rest"] {
+  border-color: var(--color-rule);
+}
+.stamp[data-mark="rest"] .ink {
+  inset: calc(50% - 0.75px) 22%;
+  background: var(--color-faint);
+}
 .stamp .ink {
   position: absolute;
   inset: 0;

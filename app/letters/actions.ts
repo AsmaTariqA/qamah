@@ -1,7 +1,7 @@
 "use server";
 
 import { readArc } from "@/lib/arc";
-import { getCheckins } from "@/lib/data";
+import { getCheckins, getRestDays } from "@/lib/data";
 import { canOpenSelfLetter, canReceiveStrangerLetter } from "@/lib/ramadan-day";
 import { requireSession } from "@/lib/supabase/server";
 import type { StrangerLetter } from "@/lib/types";
@@ -10,8 +10,8 @@ import type { StrangerLetter } from "@/lib/types";
 export async function openSelfLetter(): Promise<{ ok: true; body: string } | { ok: false; error: string }> {
   const { arc } = await readArc();
   const { supabase, userId } = await requireSession();
-  const checkins = await getCheckins(supabase);
-  if (!canOpenSelfLetter(arc, checkins)) return { ok: false, error: "Not yet. It's meant for week two." };
+  const [checkins, rest] = await Promise.all([getCheckins(supabase), getRestDays(supabase)]);
+  if (!canOpenSelfLetter(arc, checkins, rest)) return { ok: false, error: "Not yet. It's meant for week two." };
 
   const { data, error } = await supabase.from("letters").select("body, opened_at").eq("user_id", userId).maybeSingle();
   if (error || !data) return { ok: false, error: "Couldn't find your letter." };

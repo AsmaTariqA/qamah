@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { deleteAllMyData } from "@/lib/data";
 import { DEMO_COOKIE } from "@/lib/ramadan-day";
+import { clearStartCookie } from "@/lib/start";
 import { createClient, getSession, requireSession } from "@/lib/supabase/server";
 
 export async function signOut() {
@@ -13,6 +14,7 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase?.auth.signOut();
   (await cookies()).delete(DEMO_COOKIE);
+  await clearStartCookie();
   redirect("/");
 }
 
@@ -20,5 +22,6 @@ export async function signOut() {
 export async function deleteMyData() {
   const { supabase, userId } = await requireSession();
   await deleteAllMyData(supabase, userId);
+  await clearStartCookie();
   redirect("/prepare");
 }

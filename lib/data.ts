@@ -55,6 +55,20 @@ export async function getCheckins(supabase: SupabaseClient, from?: string, to?: 
   return (data ?? []) as DatedCheck[];
 }
 
+/** The dates this person marked as rest days. */
+export async function getRestDays(supabase: SupabaseClient): Promise<string[]> {
+  const { data, error } = await supabase.from("rest_days").select("on_date").order("on_date");
+  if (error) throw error;
+  return (data ?? []).map((r) => r.on_date as string);
+}
+
+/** The saved start-date offset, or null before Prepare. */
+export async function getStartOffset(supabase: SupabaseClient): Promise<number | null> {
+  const { data, error } = await supabase.from("setups").select("start_offset").maybeSingle();
+  if (error) throw error;
+  return data ? Number(data.start_offset ?? 0) : null;
+}
+
 export async function getAdjustments(supabase: SupabaseClient): Promise<Adjustment[]> {
   const { data, error } = await supabase
     .from("adjustments")
@@ -96,7 +110,15 @@ export async function getShawwalFasts(supabase: SupabaseClient): Promise<Shawwal
 /** Deletes everything this person has written. Used by the demo reset. */
 export async function deleteAllMyData(supabase: SupabaseClient, userId: string): Promise<void> {
   // Check-ins and adjustments go with their commitments (on delete cascade).
-  const tables = ["commitments", "setups", "letters", "letter_deliveries", "reflections", "shawwal_fasts"] as const;
+  const tables = [
+    "commitments",
+    "setups",
+    "letters",
+    "letter_deliveries",
+    "reflections",
+    "shawwal_fasts",
+    "rest_days",
+  ] as const;
   for (const table of tables) {
     const { error } = await supabase.from(table).delete().eq("user_id", userId);
     if (error) throw error;
