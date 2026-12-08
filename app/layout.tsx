@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Poppins } from "next/font/google";
 import { readDemoDate } from "@/lib/arc";
 import { DemoBar } from "@/components/demo-bar";
+import { ServiceWorker } from "@/components/service-worker";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://qamah.vercel.app"),
   title: { default: "Qamah", template: "%s · Qamah" },
   description: "Plan for your weakest self. A private Ramadan companion for before, during and after the month.",
   applicationName: "Qamah",
@@ -47,6 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         {children}
         <TimeZoneCookie />
+        <ServiceWorker />
       </body>
     </html>
   );
