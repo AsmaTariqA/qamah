@@ -41,6 +41,7 @@ export function CheckIn({
   onPress: (state: CheckState) => void;
 }) {
   return (
+    <div className="segmented-wrap">
     <div role="group" aria-label={label} className="segmented">
       {CHECK_STATES.map((state) => (
         <button
@@ -54,6 +55,7 @@ export function CheckIn({
           {STAMP_LABELS[state]}
         </button>
       ))}
+    </div>
     </div>
   );
 }

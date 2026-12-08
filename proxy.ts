@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
+import { DEMO_COOKIE } from "@/lib/ramadan-day";
 
 /** Routes that need an account (or the /demo guest session). */
 const PRIVATE = ["/prepare", "/today", "/plan", "/letters", "/reflect", "/shawwal", "/account"];
@@ -31,7 +32,20 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims?.sub;
+  const guest = data?.claims?.is_anonymous === true;
   const path = request.nextUrl.pathname;
+
+  // The demo date only belongs to the demo's guest session. If someone signs in
+  // for real (or the guest session ends), drop the stale pin so their own
+  // month, and the page without the demo strip, come back.
+  if (!guest && request.cookies.has(DEMO_COOKIE)) {
+    request.cookies.delete(DEMO_COOKIE);
+    const next = NextResponse.next({ request });
+    for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
+    response.headers.forEach((value, key) => next.headers.set(key, value));
+    next.cookies.delete(DEMO_COOKIE);
+    response = next;
+  }
 
   if (!signedIn && PRIVATE.some((p) => path === p || path.startsWith(`${p}/`))) {
     const login = request.nextUrl.clone();

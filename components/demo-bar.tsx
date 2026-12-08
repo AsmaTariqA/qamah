@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useTransition } from "react";
+import { usePathname } from "next/navigation";
 import { exitDemo, resetDemo, setDemoDay } from "@/app/demo/actions";
 import { DEMO_JUMPS } from "@/lib/ramadan-day";
+
+const APP_ROUTES = ["/prepare", "/today", "/plan", "/letters", "/reflect", "/shawwal", "/account"];
 
 /**
  * Demo mode: a slim ink strip above everything. The jumps scroll sideways on
@@ -10,6 +13,7 @@ import { DEMO_JUMPS } from "@/lib/ramadan-day";
  * demo is always one tap away.
  */
 export function DemoBar({ date }: { date: string }) {
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const current = DEMO_JUMPS.reduce((best, jump, i) => (jump.date <= date ? i : best), 0);
   const activeRef = useRef<HTMLButtonElement>(null);
@@ -18,6 +22,9 @@ export function DemoBar({ date }: { date: string }) {
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [current]);
+
+  // Only inside the app. The landing, sign-in and demo intro pages stay clean.
+  if (!APP_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   return (
     <nav aria-label="Demo" className="relative z-30 bg-ink text-paper" aria-busy={pending}>
