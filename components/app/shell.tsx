@@ -31,20 +31,34 @@ export function arcLabel(arc: Arc): { primary: string; secondary: string } {
 
 function Wordmark() {
   return (
-    <Link href="/" className="font-serif text-[22px] leading-none tracking-tight text-ink">
-      Qamah
+    <Link href="/" className="font-label text-[20px] leading-none font-semibold tracking-[-0.03em] text-ink">
+      Qamah<span className="text-seal">.</span>
     </Link>
   );
 }
 
-/** The month as a thin line: how far through Ramadan, with today marked in seal. */
-function MonthLine({ arc }: { arc: Arc }) {
-  if (arc.phase !== "ramadan" || arc.day === null) return null;
-  const pct = ((arc.day - 0.5) / arc.length) * 100;
+/** Where we are, as type: a large figure over a small caption. */
+function ArcFigure({ arc }: { arc: Arc }) {
+  const label = arcLabel(arc);
+  let figure = "Eid";
+  let unit = "";
+  if (arc.phase === "ramadan") {
+    figure = String(arc.day);
+    unit = `of ${arc.length}`;
+  } else if (arc.phase === "before") {
+    figure = String(arc.daysUntil);
+    unit = arc.daysUntil === 1 ? "day to go" : "days to go";
+  } else if (arc.phase === "after") {
+    figure = String(arc.daysSinceEid);
+    unit = arc.daysSinceEid === 1 ? "day since Eid" : "days since Eid";
+  }
   return (
-    <div className="relative mt-3 h-1 rounded-full bg-wash-strong" aria-hidden="true">
-      <div className="absolute inset-y-0 left-0 rounded-full bg-ink/30" style={{ width: `${pct}%` }} />
-      <div className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-seal" style={{ left: `${pct}%` }} />
+    <div className="flex flex-col gap-2 rounded-[var(--radius-card)] bg-surface px-4 py-4">
+      <span className="t-meta text-muted-foreground">{label.secondary}</span>
+      <span className="flex items-baseline gap-1.5">
+        <span className="t-figure text-[44px] text-ink">{figure}</span>
+        {unit && <span className="t-meta text-muted-foreground">{unit}</span>}
+      </span>
     </div>
   );
 }
@@ -60,27 +74,23 @@ export function AppShell({ arc, children }: { arc: Arc; children: ReactNode }) {
     <div className="flex min-h-dvh flex-1">
       <ArcTint tint={arcTint(arc)} />
 
-      <aside className="sticky top-0 hidden h-dvh w-64 flex-none flex-col gap-8 border-r border-rule px-4 py-6 lg:flex">
-        <div className="px-3">
+      <aside className="sticky top-0 hidden h-dvh w-64 flex-none flex-col gap-6 border-r border-rule px-3 py-6 lg:flex">
+        <div className="px-4">
           <Wordmark />
         </div>
-        <div className="mx-3 flex flex-col gap-0.5">
-          <span className="t-meta text-seal">{label.primary}</span>
-          <span className="t-ui text-muted">{label.secondary}</span>
-          <MonthLine arc={arc} />
-        </div>
+        <ArcFigure arc={arc} />
         <SidebarNav />
-        <p className="mt-auto px-3 t-meta text-faint">Private to you. Nothing here is shared.</p>
+        <p className="mt-auto px-4 t-meta text-faint">Private to you. Nothing here is shared.</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-rule bg-paper/95 px-5 backdrop-blur-sm md:px-8 lg:hidden">
           <Wordmark />
           <TopNav />
-          <span className="t-meta text-seal md:hidden">{label.primary}</span>
+          <span className="rounded-full bg-wash-strong px-3 py-1 t-meta text-ink md:hidden">{label.primary}</span>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-10 px-5 pt-8 pb-28 md:px-8 md:pt-10 md:pb-16 lg:px-12 lg:pt-12">
+        <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-10 px-5 pt-8 pb-32 md:px-8 md:pt-10 md:pb-16 lg:px-12 lg:pt-12">
           {children}
         </main>
       </div>
@@ -106,10 +116,10 @@ export function PublicShell({
       <header className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-5 md:px-8 lg:px-12">
         <Wordmark />
         <nav className="flex items-center gap-1 sm:gap-2">
-          <Link href="/#how" className="hidden h-9 items-center rounded-[var(--radius-control)] px-3 text-[14px] text-muted hover:text-ink sm:flex">
+          <Link href="/#how" className="hidden h-9 items-center rounded-full px-3.5 font-label text-[13.5px] font-medium text-muted-foreground hover:bg-wash-strong hover:text-ink sm:flex">
             How it works
           </Link>
-          <Link href="/demo" className="flex h-9 items-center rounded-[var(--radius-control)] px-3 text-[14px] text-muted hover:text-ink">
+          <Link href="/demo" className="flex h-9 items-center rounded-full px-3.5 font-label text-[13.5px] font-medium text-muted-foreground hover:bg-wash-strong hover:text-ink">
             Demo
           </Link>
           {signedIn ? (
@@ -127,7 +137,7 @@ export function PublicShell({
         {children}
       </main>
       <footer className="mx-auto w-full max-w-[1200px] px-5 pb-10 md:px-8 lg:px-12">
-        <div className="flex flex-col gap-2 border-t border-rule pt-6 t-ui text-muted sm:flex-row sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-rule pt-6 t-ui text-muted-foreground sm:flex-row sm:justify-between">
           <span>Qamah. Plan for your weakest self.</span>
           <span>No profiles, no streaks, no comparison.</span>
         </div>
@@ -154,7 +164,7 @@ export function NoSession() {
   return (
     <div className="flex max-w-xl flex-col items-start gap-4">
       <h1 className="t-heading">Your notebook is closed.</h1>
-      <p className="t-body text-muted">You may be signed out, or Supabase isn&apos;t connected yet.</p>
+      <p className="t-body text-muted-foreground">You may be signed out, or Supabase isn&apos;t connected yet.</p>
       <ButtonLink href="/login" variant="primary">
         Sign in
       </ButtonLink>

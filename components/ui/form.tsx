@@ -3,7 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const control =
-  "w-full rounded-[var(--radius-control)] border border-rule bg-surface px-3.5 text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-faint focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10";
+  "w-full border border-rule bg-surface text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-150 hover:border-faint focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10";
 
 /** A labelled control. Labels sit above, hints below. */
 export function Field({
@@ -21,17 +21,17 @@ export function Field({
     <label className={`flex flex-col gap-2 ${className}`}>
       <span className="t-ui font-medium">{label}</span>
       {children}
-      {hint && <span className="t-ui text-muted">{hint}</span>}
+      {hint && <span className="t-ui text-muted-foreground">{hint}</span>}
     </label>
   );
 }
 
-/** Serif for personal writing (goals, letters, reflections); sans for everything else. */
+/** Personal writing (goals, letters, reflections) is set larger in DM Sans; everything else at UI size. */
 export function Input({ personal = false, className = "", ...props }: ComponentProps<"input"> & { personal?: boolean }) {
   return (
     <input
       {...props}
-      className={`${control} h-11 ${personal ? "font-serif text-[18px]" : "text-[15px]"} ${className}`}
+      className={`${control} h-12 rounded-[var(--radius-panel)] px-4 ${personal ? "text-[17px] tracking-[-0.01em]" : "text-[15px]"} ${className}`}
     />
   );
 }
@@ -44,13 +44,13 @@ export function Textarea({
   return (
     <textarea
       {...props}
-      className={`${control} min-h-32 resize-y py-3 leading-relaxed ${personal ? "font-serif text-[18px]" : "text-[15px]"} ${className}`}
+      className={`${control} min-h-32 resize-y rounded-[var(--radius-panel)] px-4 py-3 leading-relaxed ${personal ? "text-[17px] tracking-[-0.01em]" : "text-[15px]"} ${className}`}
     />
   );
 }
 
 export function Select({ className = "", ...props }: ComponentProps<"select">) {
-  return <select {...props} className={`${control} h-11 text-[15px] ${className}`} />;
+  return <select {...props} className={`${control} h-12 rounded-[var(--radius-panel)] px-4 text-[15px] ${className}`} />;
 }
 
 /** A segmented single choice. */
@@ -78,8 +78,8 @@ export function ChoiceGroup<T extends string | number>({
               role="radio"
               aria-checked={on}
               onClick={() => onChange(o.value)}
-              className={`h-10 rounded-[var(--radius-control)] border px-4 text-[14px] transition-colors duration-150 ${
-                on ? "border-ink bg-ink text-surface" : "border-rule bg-surface text-ink hover:border-faint"
+              className={`h-10 rounded-full border px-4 font-label text-[13.5px] font-medium transition-colors duration-150 ${
+                on ? "border-ink bg-ink text-paper" : "border-rule bg-surface text-ink hover:border-faint"
               }`}
             >
               {o.label}
@@ -112,7 +112,7 @@ export function Toggle({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`flex w-full items-start gap-3 rounded-[var(--radius-control)] border px-4 py-3 text-left transition-colors duration-150 disabled:opacity-45 ${
+      className={`flex w-full items-start gap-3 rounded-[var(--radius-panel)] border px-4 py-3.5 text-left transition-colors duration-150 disabled:opacity-45 ${
         checked ? "border-ink bg-wash" : "border-rule bg-surface hover:border-faint"
       }`}
     >
@@ -130,7 +130,7 @@ export function Toggle({
       </span>
       <span className="flex flex-col gap-0.5">
         <span className="t-ui font-medium">{children}</span>
-        {description && <span className="t-ui text-muted">{description}</span>}
+        {description && <span className="t-ui text-muted-foreground">{description}</span>}
       </span>
     </button>
   );

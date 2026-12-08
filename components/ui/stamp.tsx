@@ -1,4 +1,4 @@
-import type { CheckState } from "@/lib/ramadan-day";
+import { CHECK_STATES, type CheckState } from "@/lib/ramadan-day";
 
 export const STAMP_LABELS: Record<CheckState, string> = {
   completed: "Done",
@@ -26,34 +26,34 @@ export function StampMark({
 }
 
 /**
- * A check-in stamp: 40px circle, 1.5px ink stroke. Done fills it, Backup
- * the left half, Partly the centre; Needs adjusting is a dashed outline.
+ * The daily check-in: four states on one segmented pill (uiverse "radio-inputs"
+ * pattern, MIT, adapted). Words, not marks; the chosen state sits on ink.
  */
-export function Stamp({
-  state,
-  pressed,
+export function CheckIn({
+  label,
+  value,
   disabled,
   onPress,
 }: {
-  state: CheckState;
-  pressed: boolean;
+  label: string;
+  value: CheckState | undefined;
   disabled?: boolean;
-  onPress: () => void;
+  onPress: (state: CheckState) => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onPress}
-      className={`group flex min-w-0 flex-1 flex-col items-center gap-2 rounded-[var(--radius-control)] px-2 py-3 transition-colors duration-150 disabled:cursor-wait sm:flex-none sm:px-3 ${
-        pressed ? "bg-wash-strong" : "hover:bg-wash"
-      }`}
-    >
-      <StampMark state={state} pressed={pressed} />
-      <span className={`t-meta text-center ${pressed ? "text-ink" : "text-muted group-hover:text-ink"}`}>
-        {STAMP_LABELS[state]}
-      </span>
-    </button>
+    <div role="group" aria-label={label} className="segmented">
+      {CHECK_STATES.map((state) => (
+        <button
+          key={state}
+          type="button"
+          data-state={state}
+          aria-pressed={value === state}
+          disabled={disabled}
+          onClick={() => onPress(state)}
+        >
+          {STAMP_LABELS[state]}
+        </button>
+      ))}
+    </div>
   );
 }

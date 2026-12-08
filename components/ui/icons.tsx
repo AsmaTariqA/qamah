@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
 /*
  * The few icons Qamah needs, drawn inline: 18px, 1.5px ink stroke, no fills.
- * No icon library.
+ * No icon library. shadcn/ui primitives import the small utility glyphs
+ * (check, chevrons, close) from here instead of lucide-react.
  */
 
 type IconProps = { className?: string };
 
-function Svg({ children, className = "" }: IconProps & { children: React.ReactNode }) {
+function Svg({ children, className }: IconProps & { children: ReactNode }) {
   return (
     <svg
       width="18"
@@ -17,7 +21,7 @@ function Svg({ children, className = "" }: IconProps & { children: React.ReactNo
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={`flex-none ${className}`}
+      className={cn("flex-none", className)}
     >
       {children}
     </svg>
@@ -78,6 +82,39 @@ export function IconAccount(p: IconProps) {
     <Svg {...p}>
       <circle cx="9" cy="6.25" r="2.75" />
       <path d="M3.75 15c.6-2.6 2.7-4.25 5.25-4.25S13.65 12.4 14.25 15" />
+    </Svg>
+  );
+}
+
+/** Utility glyphs for shadcn/ui primitives. */
+export function CheckIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m3.75 9.4 3.4 3.1 7.1-7.25" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m4.5 7 4.5 4.5L13.5 7" />
+    </Svg>
+  );
+}
+
+export function ChevronUpIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m4.5 11 4.5-4.5 4.5 4.5" />
+    </Svg>
+  );
+}
+
+export function XIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="m4.5 4.5 9 9m0-9-9 9" />
     </Svg>
   );
 }

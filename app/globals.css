@@ -1,28 +1,54 @@
 @import "tailwindcss";
 
 /*
- * Qamah tokens. Palette: paper, ink, seal, and ink at fixed opacities.
- * See DESIGN.md. Spacing sits on Tailwind's 4px grid.
+ * Qamah tokens. See DESIGN.md.
+ * Three colours: paper, ink and seal. Everything else is ink at a fixed opacity.
+ * shadcn/ui reads its own token names (background, primary, muted…); they are
+ * mapped onto the same three colours below, so its components need no restyling.
  */
 @theme inline {
+  /* Qamah palette */
   --color-paper: var(--paper);
-  --color-surface: #fffaf0;
+  --color-surface: #fff8ea;
   --color-ink: #003049;
+  --color-ink-soft: #0b3d57;
   --color-seal: #841400;
   --color-seal-deep: #6c1000;
-  --color-muted: rgb(0 48 73 / 0.68);
-  --color-faint: rgb(0 48 73 / 0.42);
-  --color-rule: rgb(0 48 73 / 0.12);
+  --color-faint: rgb(0 48 73 / 0.45);
+  --color-rule: rgb(0 48 73 / 0.14);
   --color-wash: rgb(0 48 73 / 0.04);
-  --color-wash-strong: rgb(0 48 73 / 0.07);
+  --color-wash-strong: rgb(0 48 73 / 0.08);
 
-  --font-serif: var(--font-newsreader), Georgia, serif;
-  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
-  --font-kufi: var(--font-reem-kufi), serif;
+  /* shadcn/ui tokens, mapped onto the palette */
+  --color-background: var(--paper);
+  --color-foreground: #003049;
+  --color-card: #fff8ea;
+  --color-card-foreground: #003049;
+  --color-popover: #fff8ea;
+  --color-popover-foreground: #003049;
+  --color-primary: #003049;
+  --color-primary-foreground: #fdf0d5;
+  --color-secondary: rgb(0 48 73 / 0.08);
+  --color-secondary-foreground: #003049;
+  --color-muted: rgb(0 48 73 / 0.06);
+  --color-muted-foreground: rgb(0 48 73 / 0.7);
+  --color-accent: rgb(0 48 73 / 0.08);
+  --color-accent-foreground: #003049;
+  --color-destructive: #841400;
+  --color-border: rgb(0 48 73 / 0.14);
+  --color-input: rgb(0 48 73 / 0.24);
+  --color-ring: #003049;
 
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-panel: 16px;
+  /* Type: DM Sans carries the words, Poppins the small functional type and figures. */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-poppins), var(--font-dm-sans), ui-sans-serif, sans-serif;
+
+  /* Radii follow hierarchy: controls are pills, cards 22px, inner panels 14px. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -30,6 +56,10 @@
 /* The paper shifts slightly with the arc. data-arc is set on <html>. */
 :root {
   --paper: #fdf0d5;
+  --radius: 14px;
+  --radius-control: 9999px;
+  --radius-panel: 14px;
+  --radius-card: 22px;
 }
 :root[data-arc="ramadan"] {
   --paper: #fbedd2;
@@ -41,45 +71,54 @@
   --paper: #fcf0da;
 }
 
-html {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  transition: background-color 400ms var(--ease-out-soft);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    transition: background-color 400ms var(--ease-out-soft);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+  }
 }
 
-body {
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- Type scale ---------- */
+/* ---------- Type scale ----------
+ * DM Sans for anything you read; Poppins for anything you scan
+ * (labels, numbers, buttons, navigation). Contrast comes from size and
+ * from the change of face, not from colour.
+ */
 
 .t-display {
-  font-family: var(--font-serif);
-  font-size: 34px;
-  line-height: 1.12;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-family: var(--font-sans);
+  font-size: 38px;
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 @media (min-width: 768px) {
   .t-display {
-    font-size: 44px;
+    font-size: 52px;
   }
 }
 @media (min-width: 1280px) {
   .t-display {
-    font-size: 52px;
+    font-size: 64px;
   }
 }
 .t-heading {
-  font-family: var(--font-serif);
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 @media (min-width: 768px) {
@@ -88,39 +127,53 @@ body {
   }
 }
 .t-title {
-  font-family: var(--font-serif);
-  font-size: 22px;
+  font-family: var(--font-sans);
+  font-size: 20px;
   line-height: 1.3;
-  font-weight: 400;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 @media (min-width: 768px) {
   .t-title {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
+/* Letters: DM Sans italic, light, roomy. The only italic in the app. */
 .t-letter {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-style: italic;
   font-size: 19px;
-  line-height: 1.65;
-  font-weight: 400;
+  line-height: 1.75;
+  font-weight: 300;
+}
+@media (min-width: 768px) {
+  .t-letter {
+    font-size: 21px;
+  }
 }
 .t-body {
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 .t-ui {
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.5;
 }
+/* Poppins, sentence case, never tracked-out capitals. */
 .t-meta {
-  font-size: 12px;
+  font-family: var(--font-label);
+  font-size: 12.5px;
   line-height: 1.4;
   font-weight: 500;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
-.t-arabic {
-  font-family: var(--font-kufi);
+/* Figures: day counts, minutes, stats. */
+.t-figure {
+  font-family: var(--font-label);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 /* ---------- Letters: a deckled edge ---------- */
@@ -130,9 +183,69 @@ body {
   mask: url("/deckle.svg") center / 100% 100% no-repeat;
 }
 
-/* The one soft shadow: under the sealed envelope. */
+/* Faint ruled lines for writing a letter. */
+.ruled {
+  background-image: linear-gradient(to bottom, transparent calc(1.75em - 1px), rgb(0 48 73 / 0.1) calc(1.75em - 1px));
+  background-size: 100% 1.75em;
+  background-attachment: local;
+}
+
+/* The one soft shadow in the app: under the sealed envelope. */
 .envelope-shadow {
-  filter: drop-shadow(0 12px 16px rgb(0 48 73 / 0.14));
+  filter: drop-shadow(0 22px 28px rgb(0 48 73 / 0.18));
+}
+
+/* ---------- Check-in: a segmented pill ----------
+ * Adapted from the uiverse.io "radio-inputs" pattern (MIT): a track holding
+ * the options, the chosen one lifted onto a solid ink pill.
+ */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--color-wash-strong);
+}
+.segmented > button {
+  position: relative;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-family: var(--font-label);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: rgb(0 48 73 / 0.72);
+  transition:
+    background-color 180ms var(--ease-out-soft),
+    color 180ms var(--ease-out-soft),
+    box-shadow 180ms var(--ease-out-soft);
+}
+.segmented > button:hover {
+  color: var(--color-ink);
+  background: rgb(255 248 234 / 0.7);
+}
+.segmented > button[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: 0 1px 2px rgb(0 48 73 / 0.25);
+}
+.segmented > button[data-state="adjust"][aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+.segmented > button:disabled {
+  cursor: wait;
+}
+@media (max-width: 520px) {
+  .segmented {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 22px;
+  }
 }
 
 /* ---------- Stamps ---------- */
@@ -147,10 +260,16 @@ body {
   overflow: hidden;
   flex: none;
 }
+/* In the month ledger the marks are small rounded cells, read like a calendar. */
 .stamp[data-size="sm"] {
   width: 14px;
   height: 14px;
   border-width: 1px;
+  border-radius: 4px;
+}
+.stamp[data-size="sm"] .ink,
+.stamp[data-size="sm"] .hint {
+  border-radius: 2px;
 }
 .stamp[data-mark="adjust"] {
   border-style: dashed;

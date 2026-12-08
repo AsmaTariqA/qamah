@@ -80,7 +80,7 @@ async function PlanContent() {
             <Card className="flex flex-col gap-5">
               <Stat label="Planned each day" value={`${planned} min`} note={`of the ${setup.available_minutes} you said you have`} />
               {setup.responsibilities.length > 0 && (
-                <p className="t-ui text-muted">
+                <p className="t-ui text-muted-foreground">
                   Planned around {setup.responsibilities.map((r) => RESPONSIBILITY_WORDS[r] ?? r).join(", ")}.
                 </p>
               )}
@@ -89,13 +89,13 @@ async function PlanContent() {
           <Card className="flex flex-col gap-3">
             <h2 className="t-title">What changed</h2>
             {adjustments.length === 0 ? (
-              <p className="t-ui text-muted">Nothing yet. When a goal gets hard, you can make it smaller from Today.</p>
+              <p className="t-ui text-muted-foreground">Nothing yet. When a goal gets hard, you can make it smaller from Today.</p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {adjustments.map((a, i) => (
                   <li key={i} className="flex flex-col gap-0.5">
                     <span className="t-ui">{a.kind === "use_backup" ? "Switched to the backup" : "Made smaller"}</span>
-                    <span className="t-ui text-muted">
+                    <span className="t-ui text-muted-foreground">
                       {a.from_goal} → {a.to_goal}
                     </span>
                   </li>

@@ -13,7 +13,7 @@ export function LetterPaper({ body, signature }: { body: string; signature: stri
   return (
     <article className="deckle rise-in flex flex-col gap-5 bg-surface px-6 py-8 md:px-8 md:py-10">
       <p className="t-letter whitespace-pre-wrap">{body}</p>
-      <span className="t-meta text-muted">{signature}</span>
+      <span className="t-meta text-muted-foreground">{signature}</span>
     </article>
   );
 }
@@ -57,7 +57,7 @@ export function SelfLetterCard({
       <Envelope breaking={breaking} className={compact ? "max-w-[240px]" : ""} />
       <div className="flex flex-col gap-1">
         <h2 className="t-title">{canOpen ? "You wrote this for now." : "Sealed until week two."}</h2>
-        <p className="t-ui text-muted">
+        <p className="t-ui text-muted-foreground">
           {canOpen
             ? "The letter you wrote before Ramadan, for the days it gets hard."
             : "It opens on Day 8, or sooner if the days get hard."}
@@ -104,7 +104,7 @@ export function StrangerLetterCard({
     <Card className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="t-title">A letter from a stranger</h2>
-        <p className="t-ui text-muted">
+        <p className="t-ui text-muted-foreground">
           {canReceive
             ? "Someone wrote this for whoever needed it this week. It arrives once, with no name."
             : "From week two, one letter from someone you'll never meet."}
@@ -112,7 +112,7 @@ export function StrangerLetterCard({
       </div>
       {canReceive &&
         (empty ? (
-          <p className="t-ui text-muted">No letters are waiting yet. Check back tomorrow.</p>
+          <p className="t-ui text-muted-foreground">No letters are waiting yet. Check back tomorrow.</p>
         ) : (
           <Button variant="secondary" disabled={pending} onClick={receive} className="self-start">
             {pending ? "Fetching…" : "Receive it"}
@@ -144,7 +144,7 @@ export function WriteStrangerLetter() {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="t-title">Write to a stranger</h2>
-        <p className="t-ui text-muted">
+        <p className="t-ui text-muted-foreground">
           One person you&apos;ll never meet receives it, once, with no name attached. Every letter is read by a
           person before it&apos;s sent.
         </p>

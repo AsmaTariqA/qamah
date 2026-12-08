@@ -1,7 +1,10 @@
-/** The wax seal. Pass `breaking` to play the ~900ms break. */
+import { cn } from "@/lib/utils";
+
+/**
+ * The wax seal: a clean disc in seal red with a pressed ring and a Q.
+ * Pass `breaking` to play the ~900ms break (the two halves fall apart).
+ */
 export function Seal({ size = 56, breaking = false, className = "" }: { size?: number; breaking?: boolean; className?: string }) {
-  const blob =
-    "M32 4c4 3 8 1 12 4s4 8 8 10 6 6 6 10-2 8 0 12-2 8-6 10-4 6-8 8-8 0-12 2-8 2-12 0-6-4-10-6-6-6-6-10 0-8-2-12 2-8 4-10 4-6 8-8 8-4 10-6 4-4 6-4z";
   return (
     <svg
       width={size}
@@ -20,30 +23,44 @@ export function Seal({ size = 56, breaking = false, className = "" }: { size?: n
       </defs>
       {(["left", "right"] as const).map((side) => (
         <g key={side} clipPath={`url(#seal-${side})`} className={`seal-${side}`} style={{ transformOrigin: "32px 32px" }}>
-          <path d={blob} fill="#841400" />
-          <circle cx="32" cy="32" r="13" fill="none" stroke="#FDF0D5" strokeOpacity="0.5" strokeWidth="1.5" />
-          <path
-            d="M32 24 L34.5 29.5 L40 32 L34.5 34.5 L32 40 L29.5 34.5 L24 32 L29.5 29.5 Z"
+          <circle cx="32" cy="32" r="29" fill="#841400" />
+          <circle cx="32" cy="32" r="29" fill="none" stroke="#6C1000" strokeWidth="2" />
+          <circle cx="32" cy="32" r="21" fill="none" stroke="#FDF0D5" strokeOpacity="0.35" strokeWidth="1.25" />
+          <text
+            x="32"
+            y="33"
+            textAnchor="middle"
+            dominantBaseline="central"
             fill="#FDF0D5"
-            fillOpacity="0.55"
-          />
+            fillOpacity="0.9"
+            style={{ font: "600 22px var(--font-poppins), sans-serif", letterSpacing: "-0.04em" }}
+          >
+            Q
+          </text>
         </g>
       ))}
     </svg>
   );
 }
 
-/** A sealed envelope: paper, flap lines in ink, the seal on the fold. The app's one shadow. */
+/**
+ * A sealed envelope, drawn flat: an ink body, the closed flap a shade lighter,
+ * the fold lines as hairlines, and the seal on the flap's point.
+ * The app's one shadow sits under it.
+ */
 export function Envelope({ breaking = false, className = "" }: { breaking?: boolean; className?: string }) {
   return (
-    <div className={`relative w-full max-w-[320px] ${breaking ? "" : "envelope-shadow"} ${className}`}>
-      <svg viewBox="0 0 320 200" className="block w-full" aria-hidden="true">
-        <rect x="1" y="1" width="318" height="198" rx="6" fill="#FFFAF0" stroke="rgb(0 48 73 / 0.16)" />
-        <path d="M2 4 L160 112 L318 4" fill="none" stroke="rgb(0 48 73 / 0.22)" strokeWidth="1.25" />
-        <path d="M2 196 L128 92 M318 196 L192 92" fill="none" stroke="rgb(0 48 73 / 0.12)" strokeWidth="1" />
+    <div className={cn("relative w-full max-w-[320px]", !breaking && "envelope-shadow", className)}>
+      <svg viewBox="0 0 320 208" className="block w-full" aria-hidden="true">
+        <rect x="0" y="0" width="320" height="208" rx="14" fill="#003049" />
+        {/* the lower folds */}
+        <path d="M0 208 L132 104 M320 208 L188 104" stroke="#FDF0D5" strokeOpacity="0.12" strokeWidth="1.25" fill="none" />
+        {/* the closed flap */}
+        <path d="M14 0 H306 Q320 0 320 14 L172 118 Q160 126 148 118 L0 14 Q0 0 14 0 Z" fill="#0B3D57" />
+        <path d="M0 14 L148 118 Q160 126 172 118 L320 14" stroke="#FDF0D5" strokeOpacity="0.18" strokeWidth="1.25" fill="none" />
       </svg>
-      <div className="absolute top-[56%] left-1/2 -translate-x-1/2 -translate-y-1/2">
-        <Seal size={60} breaking={breaking} />
+      <div className="absolute top-[57%] left-1/2 -translate-x-1/2 -translate-y-1/2">
+        <Seal size={58} breaking={breaking} />
       </div>
     </div>
   );

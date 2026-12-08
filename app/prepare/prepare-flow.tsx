@@ -209,7 +209,7 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                 <div key={index} className="flex flex-col gap-5">
                   {index > 0 && <Divider />}
                   <div className="flex items-center justify-between">
-                    <span className="t-meta text-muted">Goal {sectionNumber(index + 1)}</span>
+                    <span className="t-meta text-muted-foreground">Goal {sectionNumber(index + 1)}</span>
                     {drafts.length > 1 && (
                       <Button
                         variant="ghost"
@@ -308,17 +308,17 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                   </span>
                 ))}
               </Intro>
-              <ol className="divide-y divide-rule rounded-[var(--radius-control)] border border-rule">
+              <ol className="divide-y divide-rule rounded-[var(--radius-panel)] border border-rule">
                 {plan.items.map((item) => {
                   const d = filled[item.index];
                   return (
                     <li key={item.index} className="grid gap-1 px-4 py-4 sm:grid-cols-[150px_1fr] sm:gap-4">
-                      <span className="t-ui text-muted">
+                      <span className="t-ui text-muted-foreground">
                         {SLOT_LABELS[item.slot]} · {item.minutes} min
                       </span>
                       <div className="flex flex-col gap-0.5">
                         <span className="t-title">{item.version === "goal" ? d.goal : d.backup}</span>
-                        <span className="t-ui text-muted">
+                        <span className="t-ui text-muted-foreground">
                           {item.version === "goal" ? `Backup: ${d.backup}` : `Starting with the backup. The goal: ${d.goal}`}
                         </span>
                       </div>
@@ -326,7 +326,7 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                   );
                 })}
               </ol>
-              <p className="t-ui text-muted">
+              <p className="t-ui text-muted-foreground">
                 {plan.planned} of {setup.available_minutes} minutes a day
               </p>
               <Footer>
@@ -347,7 +347,7 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                 remember. It stays sealed until then.
               </Intro>
               <div className="deckle flex flex-col gap-3 bg-paper px-6 py-8 md:px-8">
-                <span className="t-meta text-muted">To me, in week two</span>
+                <span className="t-meta text-muted-foreground">To me, in week two</span>
                 <textarea
                   className="t-letter min-h-72 w-full resize-y border-0 bg-transparent text-ink focus:outline-none"
                   value={letter}
@@ -375,7 +375,7 @@ function Intro({ title, children }: { title: string; children: React.ReactNode }
   return (
     <div className="flex flex-col gap-2">
       <h2 className="t-heading">{title}</h2>
-      <p className="t-body text-muted">{children}</p>
+      <p className="t-body text-muted-foreground">{children}</p>
     </div>
   );
 }

@@ -41,13 +41,13 @@ export function ShawwalTracker({ done }: { done: number[] }) {
               aria-pressed={on}
               aria-label={`Fast ${n}`}
               onClick={() => toggle(n)}
-              className="group flex flex-col items-center gap-2 rounded-[var(--radius-control)] py-2 hover:bg-wash"
+              className="group flex flex-col items-center gap-2 rounded-[var(--radius-panel)] py-2 hover:bg-wash"
             >
               <span className="stamp" data-mark="completed" data-pressed={on}>
                 {!on && <span className="hint" />}
                 <span className="ink" />
               </span>
-              <span className={`t-meta ${on ? "text-ink" : "text-muted group-hover:text-ink"}`}>
+              <span className={`t-meta ${on ? "text-ink" : "text-muted-foreground group-hover:text-ink"}`}>
                 Fast {sectionNumber(n)}
               </span>
             </button>

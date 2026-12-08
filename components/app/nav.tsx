@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconAccount, IconLetter, IconMoon, IconPlan, IconReflect, IconToday } from "@/components/ui/icons";
 
+/** Navigation is words only. The current page sits on a solid ink pill. */
 export const NAV = [
-  { href: "/today", label: "Today", Icon: IconToday, tab: true },
-  { href: "/plan", label: "Plan", Icon: IconPlan, tab: true },
-  { href: "/letters", label: "Letters", Icon: IconLetter, tab: true },
-  { href: "/reflect", label: "Reflect", Icon: IconReflect, tab: true },
-  { href: "/shawwal", label: "Shawwal", Icon: IconMoon, tab: false },
-  { href: "/account", label: "Account", Icon: IconAccount, tab: true },
+  { href: "/today", label: "Today", tab: true },
+  { href: "/plan", label: "Plan", tab: true },
+  { href: "/letters", label: "Letters", tab: true },
+  { href: "/reflect", label: "Reflect", tab: true },
+  { href: "/shawwal", label: "Shawwal", tab: false },
+  { href: "/account", label: "Account", tab: true },
 ] as const;
 
 function useActive() {
@@ -18,24 +18,28 @@ function useActive() {
   return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Sidebar navigation for desktop. Rows are 36px with 2px between them. */
+const pill = "rounded-full font-label font-medium transition-colors duration-150";
+const on = "bg-ink text-paper";
+const off = "text-muted-foreground hover:bg-wash-strong hover:text-ink";
+
+/** Sidebar navigation for desktop: 40px rows, numbered like the sections they lead to. */
 export function SidebarNav() {
   const isActive = useActive();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
-      {NAV.map(({ href, label, Icon }) => {
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {NAV.map(({ href, label }, i) => {
         const active = isActive(href);
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex h-9 items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-[14px] transition-colors duration-150 ${
-              active ? "bg-wash-strong text-ink" : "text-muted hover:bg-wash hover:text-ink"
-            }`}
+            className={`${pill} flex h-10 items-center justify-between px-4 text-[14px] ${active ? on : off}`}
           >
-            <Icon />
             {label}
+            <span className={`text-[11px] tabular-nums ${active ? "text-paper/55" : "text-faint"}`}>
+              {String(i + 1).padStart(2, "0")}
+            </span>
           </Link>
         );
       })}
@@ -47,7 +51,7 @@ export function SidebarNav() {
 export function TopNav() {
   const isActive = useActive();
   return (
-    <nav aria-label="Main" className="hidden items-center gap-1 md:flex lg:hidden">
+    <nav aria-label="Main" className="hidden items-center gap-1 rounded-full bg-wash-strong p-1 md:flex lg:hidden">
       {NAV.map(({ href, label }) => {
         const active = isActive(href);
         return (
@@ -55,9 +59,7 @@ export function TopNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex h-9 items-center rounded-[var(--radius-control)] px-3 text-[14px] transition-colors duration-150 ${
-              active ? "bg-wash-strong text-ink" : "text-muted hover:bg-wash hover:text-ink"
-            }`}
+            className={`${pill} flex h-8 items-center px-3.5 text-[13px] ${active ? on : "text-muted-foreground hover:text-ink"}`}
           >
             {label}
           </Link>
@@ -67,27 +69,26 @@ export function TopNav() {
   );
 }
 
-/** Bottom tab bar for phones. */
+/** Bottom tab bar for phones: a floating pill of words. */
 export function TabBar() {
   const isActive = useActive();
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+      className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 rounded-full bg-ink p-1.5 shadow-[0_10px_30px_rgb(0_48_73/0.25)] md:hidden"
     >
-      <div className="grid grid-cols-5">
-        {NAV.filter((n) => n.tab).map(({ href, label, Icon }) => {
+      <div className="grid grid-cols-5 gap-1">
+        {NAV.filter((n) => n.tab).map(({ href, label }) => {
           const active = isActive(href);
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-150 ${
-                active ? "text-ink" : "text-muted"
+              className={`${pill} flex h-11 items-center justify-center text-[12px] ${
+                active ? "bg-paper text-ink" : "text-paper/70 hover:text-paper"
               }`}
             >
-              <Icon />
               {label}
             </Link>
           );

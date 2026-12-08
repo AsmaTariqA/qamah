@@ -1,13 +1,13 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CHECK_STATES, type Arc, type CheckState } from "@/lib/ramadan-day";
+import type { Arc, CheckState } from "@/lib/ramadan-day";
 import { SLOT_LABELS, type Commitment, type DatedCheck, type StrangerLetter } from "@/lib/types";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, ErrorText, PageHeader, SectionTitle, Stat, sectionNumber } from "@/components/ui/layout";
 import { Field, Input } from "@/components/ui/form";
-import { Stamp } from "@/components/ui/stamp";
+import { CheckIn } from "@/components/ui/stamp";
 import { SelfLetterCard, StrangerLetterCard } from "@/components/app/letters";
 import { MonthLedger } from "@/components/app/month-ledger";
 import { adjustCommitment, setCheckin } from "./actions";
@@ -88,7 +88,9 @@ export function TodayScreen(props: Props) {
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+      {mode === "ramadan" && arc.day !== null && <DayStrip day={arc.day} length={arc.length} />}
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
         <div className="flex flex-col gap-4">
           {commitments.map((c, i) => (
             <CommitmentCard
@@ -152,23 +154,26 @@ function CommitmentCard({
   const minutes = c.plan_version === "goal" ? c.goal_minutes : c.backup_minutes;
   return (
     <Card as="section" className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="t-meta text-muted">
-            {sectionNumber(n)} · {SLOT_LABELS[c.slot]} · {minutes} min
-            {weekCount !== null && ` · ${weekCount} of ${c.days_per_week} this week`}
-          </span>
+      <div className="flex items-start gap-4 md:gap-5">
+        <span className="t-figure w-10 flex-none pt-0.5 text-[28px] text-faint md:w-12 md:text-[34px]">{sectionNumber(n)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            <Chip>{SLOT_LABELS[c.slot]}</Chip>
+            <Chip>{minutes} min</Chip>
+            {c.plan_version === "backup" && <Chip>Backup for now</Chip>}
+            {weekCount !== null && (
+              <Chip>
+                {weekCount} of {c.days_per_week} this week
+              </Chip>
+            )}
+          </div>
           <h2 className="t-title">{planned}</h2>
-          <span className="t-ui text-muted">
-            {c.plan_version === "goal" ? `Backup: ${c.backup}` : `Backup for now. The goal: ${c.goal}`}
+          <span className="t-ui text-muted-foreground">
+            {c.plan_version === "goal" ? `Backup: ${c.backup}` : `The goal: ${c.goal}`}
           </span>
-        </div>
-        <div className="flex gap-1 md:flex-none" role="group" aria-label={`Check in: ${planned}`}>
-          {CHECK_STATES.map((state) => (
-            <Stamp key={state} state={state} pressed={mark === state} onPress={() => onPress(state)} />
-          ))}
         </div>
       </div>
+      <CheckIn label={`Check in: ${planned}`} value={mark} onPress={onPress} />
       {struggling && <Adjust commitment={c} />}
     </Card>
   );
@@ -197,13 +202,13 @@ function Adjust({ commitment: c }: { commitment: Commitment }) {
     });
   }
 
-  if (done) return <p className="t-ui text-muted">{done}</p>;
+  if (done) return <p className="t-ui text-muted-foreground">{done}</p>;
 
   return (
-    <div className="flex flex-col gap-4 rounded-[var(--radius-control)] bg-wash p-4 md:p-5">
+    <div className="flex flex-col gap-4 rounded-[var(--radius-panel)] bg-wash p-4 md:p-5">
       <div className="flex flex-col gap-1">
         <span className="t-ui font-medium">This one has been hard lately.</span>
-        <span className="t-ui text-muted">Make it smaller instead of letting it go.</span>
+        <span className="t-ui text-muted-foreground">Make it smaller instead of letting it go.</span>
       </div>
       {!custom && (
         <div className="flex flex-wrap gap-3">
@@ -274,5 +279,35 @@ function Adjust({ commitment: c }: { commitment: Commitment }) {
       )}
       {error && <ErrorText>{error}</ErrorText>}
     </div>
+  );
+}
+
+/** A small rounded label: time slot, minutes, state. */
+function Chip({ children }: { children: ReactNode }) {
+  return <span className="rounded-full bg-wash-strong px-2.5 py-0.5 t-meta text-ink/80">{children}</span>;
+}
+
+/** A week of the month around today, as numbered pills. Past days are quiet, today is ink, the rest are faint. */
+function DayStrip({ day, length }: { day: number; length: number }) {
+  const start = Math.max(1, Math.min(day - 3, length - 6));
+  const days = Array.from({ length: Math.min(7, length) }, (_, i) => start + i);
+  return (
+    <ol aria-label="This week of Ramadan" className="grid grid-cols-7 gap-1.5 md:max-w-xl md:gap-2">
+      {days.map((d) => {
+        const today = d === day;
+        return (
+          <li
+            key={d}
+            aria-current={today ? "date" : undefined}
+            className={`flex flex-col items-center gap-1 rounded-full py-3 ${
+              today ? "bg-ink text-paper" : d < day ? "bg-surface text-ink" : "text-faint ring-1 ring-ink/10 ring-inset"
+            }`}
+          >
+            <span className={`font-label text-[10.5px] font-medium ${today ? "text-paper/60" : "text-muted-foreground"}`}>Day</span>
+            <span className="t-figure text-[20px]">{d}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

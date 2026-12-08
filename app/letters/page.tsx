@@ -57,7 +57,7 @@ async function LettersContent() {
             <SelfLetterCard canOpen={canOpen} initialBody={letter.opened_at ? letter.body : null} primary={canOpen && !letter.opened_at} />
           ) : (
             <div className="flex flex-col items-start gap-3">
-              <p className="t-body text-muted">You haven&apos;t written one yet. It&apos;s part of preparing.</p>
+              <p className="t-body text-muted-foreground">You haven&apos;t written one yet. It&apos;s part of preparing.</p>
               <ButtonLink href="/prepare" variant="secondary" arrow>
                 Prepare
               </ButtonLink>

@@ -110,7 +110,7 @@ export function ReflectFlow({
         <div className="grid gap-4 md:grid-cols-3">
           {plan.map((p, i) => (
             <Card key={i} className="flex flex-col gap-3">
-              <span className="t-meta text-muted">
+              <span className="t-meta text-muted-foreground">
                 {sectionNumber(i + 1)} · {p.daysPerWeek} {p.daysPerWeek === 1 ? "day" : "days"} a week
               </span>
               <span className="t-title">{p.goal}</span>
@@ -143,9 +143,9 @@ export function ReflectFlow({
                   {item.intention && <>You wrote: {item.intention}</>}
                 </Intro>
                 {s.marked === 0 ? (
-                  <p className="t-body text-muted">You didn&apos;t check in on this one.</p>
+                  <p className="t-body text-muted-foreground">You didn&apos;t check in on this one.</p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-6 rounded-[var(--radius-control)] border border-rule p-5 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-6 rounded-[var(--radius-panel)] border border-rule p-5 sm:grid-cols-4">
                     <Stat label="Done" value={s.completed} />
                     <Stat label="Partly" value={s.partial} />
                     <Stat label="Backup" value={s.backup} />
@@ -155,7 +155,7 @@ export function ReflectFlow({
                 {item.adjustments.length > 0 && (
                   <div className="flex flex-col gap-2">
                     <span className="t-ui font-medium">Changes you made</span>
-                    <ul className="t-ui flex flex-col gap-1 text-muted">
+                    <ul className="t-ui flex flex-col gap-1 text-muted-foreground">
                       {item.adjustments.map((a, i) => (
                         <li key={i}>{a}</li>
                       ))}
@@ -260,7 +260,7 @@ export function ReflectFlow({
                     return (
                       <div
                         key={s.sourceId}
-                        className={`flex flex-col gap-5 rounded-[var(--radius-control)] border p-5 ${
+                        className={`flex flex-col gap-5 rounded-[var(--radius-panel)] border p-5 ${
                           s.include ? "border-ink" : "border-rule"
                         }`}
                       >
@@ -300,7 +300,7 @@ export function ReflectFlow({
                   <Button variant="primary" disabled={pending || included === 0} onClick={submitPlan}>
                     {pending ? "Saving…" : "Keep this plan"}
                   </Button>
-                  <span className="t-ui text-muted">
+                  <span className="t-ui text-muted-foreground">
                     {included} of {MAX_AFTER} kept
                   </span>
                 </Footer>
@@ -323,9 +323,9 @@ function Panel({ children }: { children: ReactNode }) {
 function Intro({ meta, title, children }: { meta?: string; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      {meta && <span className="t-meta text-muted">{meta}</span>}
+      {meta && <span className="t-meta text-muted-foreground">{meta}</span>}
       <h2 className="t-heading">{title}</h2>
-      {children && <p className="t-body text-muted">{children}</p>}
+      {children && <p className="t-body text-muted-foreground">{children}</p>}
     </div>
   );
 }

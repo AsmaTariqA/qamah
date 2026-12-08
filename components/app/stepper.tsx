@@ -7,7 +7,7 @@ import { sectionNumber } from "@/components/ui/layout";
 export function Stepper({ steps, current }: { steps: string[]; current: number }) {
   return (
     <>
-      <p className="t-meta text-muted lg:hidden">
+      <p className="t-meta text-muted-foreground lg:hidden">
         Step {current + 1} of {steps.length} · {steps[current]}
       </p>
       <ol className="hidden flex-col gap-1 lg:flex" aria-label="Steps">

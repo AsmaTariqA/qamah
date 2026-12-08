@@ -48,7 +48,7 @@ async function AccountContent() {
         <Card className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <span className="t-ui font-medium">{session.isGuest ? "Guest session" : "Signed in"}</span>
-            <span className="t-ui text-muted">{session.isGuest ? "Nothing here is kept." : session.email}</span>
+            <span className="t-ui text-muted-foreground">{session.isGuest ? "Nothing here is kept." : session.email}</span>
           </div>
           <form action={signOut}>
             <Button type="submit" variant="secondary">
@@ -59,7 +59,7 @@ async function AccountContent() {
 
         <Card className="flex flex-col gap-3">
           <SectionTitle>Privacy</SectionTitle>
-          <ul className="t-ui flex list-disc flex-col gap-1.5 pl-5 text-muted">
+          <ul className="t-ui flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
             <li>Your goals, check-ins, letters and reflection are visible only to you.</li>
             <li>The letter you leave for a stranger carries no name, and theirs carries none either.</li>
             <li>There are no streaks, rankings or comparisons with anyone.</li>
@@ -69,7 +69,7 @@ async function AccountContent() {
         {!session.isGuest && (
           <Card className="flex flex-col gap-4">
             <SectionTitle>Start over</SectionTitle>
-            <p className="t-ui text-muted">
+            <p className="t-ui text-muted-foreground">
               Deletes your goals, check-ins, letters and reflection. It can&apos;t be undone.
             </p>
             <ConfirmDelete action={deleteMyData} />

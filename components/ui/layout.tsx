@@ -14,7 +14,7 @@ export function Card({
 }) {
   const pad = { none: "", sm: "p-4", md: "p-5 md:p-6", lg: "p-6 md:p-8" }[padding];
   return (
-    <Tag className={`rounded-[var(--radius-card)] border border-rule bg-surface ${pad} ${className}`}>{children}</Tag>
+    <Tag className={`rounded-[var(--radius-card)] bg-surface ring-1 ring-ink/[0.06] ${pad} ${className}`}>{children}</Tag>
   );
 }
 
@@ -35,9 +35,9 @@ export function PageHeader({
   return (
     <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
       <div className="flex max-w-3xl flex-col gap-3">
-        {meta && <p className="t-meta text-muted">{meta}</p>}
+        {meta && <p className="t-meta text-muted-foreground">{meta}</p>}
         <h1 className={size === "display" ? "t-display" : "t-heading"}>{title}</h1>
-        {description && <div className="t-body flex max-w-2xl flex-col gap-2 text-muted">{description}</div>}
+        {description && <div className="t-body flex max-w-2xl flex-col gap-2 text-muted-foreground">{description}</div>}
       </div>
       {actions && <div className="flex flex-none flex-wrap items-center gap-3">{actions}</div>}
     </header>
@@ -48,7 +48,7 @@ export function SectionTitle({ meta, children, aside }: { meta?: ReactNode; chil
   return (
     <div className="flex items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
-        {meta && <span className="t-meta text-muted">{meta}</span>}
+        {meta && <span className="t-meta text-muted-foreground">{meta}</span>}
         <h2 className="t-title">{children}</h2>
       </div>
       {aside}
@@ -57,7 +57,7 @@ export function SectionTitle({ meta, children, aside }: { meta?: ReactNode; chil
 }
 
 export function Text({ children, muted = false, className = "" }: { children: ReactNode; muted?: boolean; className?: string }) {
-  return <p className={`t-body ${muted ? "text-muted" : ""} ${className}`}>{children}</p>;
+  return <p className={`t-body ${muted ? "text-muted-foreground" : ""} ${className}`}>{children}</p>;
 }
 
 export function Divider({ className = "" }: { className?: string }) {
@@ -77,9 +77,9 @@ export function ErrorText({ children }: { children: ReactNode }) {
 export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="t-meta text-muted">{label}</span>
-      <span className="font-serif text-[32px] leading-none">{value}</span>
-      {note && <span className="t-ui text-muted">{note}</span>}
+      <span className="t-meta text-muted-foreground">{label}</span>
+      <span className="t-figure text-[40px] text-ink">{value}</span>
+      {note && <span className="t-ui text-muted-foreground">{note}</span>}
     </div>
   );
 }

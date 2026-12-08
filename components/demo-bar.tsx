@@ -1,40 +1,61 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
 import { exitDemo, resetDemo, setDemoDay } from "@/app/demo/actions";
 import { DEMO_JUMPS } from "@/lib/ramadan-day";
 
-/** A thin strip above everything in demo mode: jump through the month, reset, or leave. */
+/**
+ * Demo mode: a slim ink strip above everything. The jumps scroll sideways on
+ * small screens while Reset and Exit stay pinned on the right, so leaving the
+ * demo is always one tap away.
+ */
 export function DemoBar({ date }: { date: string }) {
   const [pending, startTransition] = useTransition();
   const current = DEMO_JUMPS.reduce((best, jump, i) => (jump.date <= date ? i : best), 0);
+  const activeRef = useRef<HTMLButtonElement>(null);
+
+  // Keep the current jump in view when the strip is scrolled on a phone.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [current]);
 
   return (
-    <nav aria-label="Demo" className="border-b border-ink/20 bg-ink text-surface">
-      <div className="flex items-center gap-3 overflow-x-auto px-5 py-2 md:px-8 lg:px-12">
-        <span className="t-meta flex-none text-surface/70">Demo</span>
-        <div className="flex flex-none items-center gap-1">
-          {DEMO_JUMPS.map((jump, i) => (
-            <button
-              key={jump.label}
-              type="button"
-              disabled={pending}
-              aria-current={i === current ? "step" : undefined}
-              onClick={() => startTransition(() => setDemoDay(jump.date))}
-              className={`h-8 rounded-[var(--radius-control)] px-3 text-[13px] whitespace-nowrap transition-colors duration-150 disabled:opacity-60 ${
-                i === current ? "bg-surface text-ink" : "text-surface/80 hover:bg-surface/10 hover:text-surface"
-              }`}
-            >
-              {jump.label}
-            </button>
-          ))}
+    <nav aria-label="Demo" className="relative z-30 bg-ink text-paper" aria-busy={pending}>
+      <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2 pl-3 pr-2 md:gap-3 md:px-6">
+        <span className="hidden flex-none rounded-full border border-paper/25 px-2.5 py-0.5 font-label text-[11px] font-medium tracking-[0.06em] text-paper/80 uppercase sm:inline">
+          Demo
+        </span>
+
+        <div className="relative min-w-0 flex-1">
+          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {DEMO_JUMPS.map((jump, i) => {
+              const active = i === current;
+              return (
+                <button
+                  key={jump.label}
+                  ref={active ? activeRef : undefined}
+                  type="button"
+                  disabled={pending}
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => startTransition(() => setDemoDay(jump.date))}
+                  className={`h-8 flex-none rounded-full px-3.5 font-label text-[12.5px] font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-60 ${
+                    active ? "bg-paper text-ink" : "text-paper/75 hover:bg-paper/10 hover:text-paper"
+                  }`}
+                >
+                  {jump.label}
+                </button>
+              );
+            })}
+          </div>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-ink md:hidden" />
         </div>
-        <div className="ml-auto flex flex-none items-center gap-1">
+
+        <div className="flex flex-none items-center gap-1 border-l border-paper/20 pl-2">
           <button
             type="button"
             disabled={pending}
             onClick={() => startTransition(() => resetDemo())}
-            className="h-8 rounded-[var(--radius-control)] px-3 text-[13px] text-surface/80 hover:bg-surface/10 hover:text-surface disabled:opacity-60"
+            className="h-8 rounded-full px-2.5 font-label text-[12.5px] font-medium text-paper/75 hover:bg-paper/10 hover:text-paper disabled:opacity-60"
           >
             Reset
           </button>
@@ -42,7 +63,7 @@ export function DemoBar({ date }: { date: string }) {
             type="button"
             disabled={pending}
             onClick={() => startTransition(() => exitDemo())}
-            className="h-8 rounded-[var(--radius-control)] px-3 text-[13px] text-surface/80 hover:bg-surface/10 hover:text-surface disabled:opacity-60"
+            className="h-8 rounded-full border border-paper/30 px-3.5 font-label text-[12.5px] font-medium text-paper hover:bg-paper hover:text-ink disabled:opacity-60"
           >
             Exit
           </button>

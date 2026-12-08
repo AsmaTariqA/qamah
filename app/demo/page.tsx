@@ -55,9 +55,9 @@ async function DemoContent() {
         <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <Card as="li" key={s.title} className="flex flex-col gap-2">
-              <span className="t-meta text-muted">{sectionNumber(i + 1)}</span>
+              <span className="t-meta text-muted-foreground">{sectionNumber(i + 1)}</span>
               <span className="t-title">{s.title}</span>
-              <p className="t-ui text-muted">{s.body}</p>
+              <p className="t-ui text-muted-foreground">{s.body}</p>
             </Card>
           ))}
         </ol>
@@ -67,14 +67,14 @@ async function DemoContent() {
             <Button variant="primary" type="submit" arrow>
               {demo ? "Start over" : "Start the demo"}
             </Button>
-            <p className="t-ui max-w-xl text-muted">
+            <p className="t-ui max-w-xl text-muted-foreground">
               {session && !session.isGuest
                 ? "The demo uses a separate guest session, so starting it signs you out. Your own notebook stays as it is."
                 : "It runs as a guest. Nothing you do here touches a real account."}
             </p>
           </form>
         ) : (
-          <p className="t-ui text-muted">The demo needs Supabase connected first.</p>
+          <p className="t-ui text-muted-foreground">The demo needs Supabase connected first.</p>
         )}
       </div>
     </PublicShell>

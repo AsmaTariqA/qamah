@@ -33,7 +33,7 @@ export function MonthLedger({ arc, commitments, checkins }: { arc: Arc; commitme
           </div>
         </div>
       ))}
-      <div className="flex flex-wrap gap-x-4 gap-y-2 t-meta text-muted">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 t-meta text-muted-foreground">
         <Legend state="completed" label="Done" />
         <Legend state="partial" label="Partly" />
         <Legend state="backup" label="Backup" />
