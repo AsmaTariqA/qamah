@@ -75,6 +75,11 @@ async function Landing() {
             come back, not streaks. Once in the month, a letter arrives from a stranger who walked the same road. It
             carries no name, and neither does yours.
           </p>
+          <div className="pt-2">
+            <ButtonLink href="/write" variant="secondary" arrow>
+              Write a letter to a stranger
+            </ButtonLink>
+          </div>
         </div>
       </section>
     </PublicShell>

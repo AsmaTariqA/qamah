@@ -2,6 +2,7 @@
 
 import { readArc } from "@/lib/arc";
 import { getCheckins, getRestDays } from "@/lib/data";
+import { letterProblem } from "@/lib/letter-safety";
 import { canOpenSelfLetter, canReceiveStrangerLetter } from "@/lib/ramadan-day";
 import { requireSession } from "@/lib/supabase/server";
 import type { StrangerLetter } from "@/lib/types";
@@ -35,11 +36,12 @@ export async function receiveStrangerLetter(): Promise<
 
 /** A letter for a stranger. It waits for manual approval before anyone receives it. */
 export async function submitStrangerLetter(body: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  const text = body.trim();
-  if (!text) return { ok: false, error: "The letter is empty." };
-  if (text.length > 2000) return { ok: false, error: "Keep it under 2,000 characters." };
+  const problem = letterProblem(body);
+  if (problem) return { ok: false, error: problem };
   const { supabase, userId } = await requireSession();
-  const { error } = await supabase.from("stranger_letters").insert({ author_id: userId, body: text });
+  const { error } = await supabase
+    .from("stranger_letters")
+    .insert({ author_id: userId, body: body.trim(), source: "app" });
   if (error) return { ok: false, error: "Couldn't send it. Try again." };
   return { ok: true };
 }
