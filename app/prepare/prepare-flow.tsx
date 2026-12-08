@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { GOAL_IDEAS, ideaForGoal } from "@/lib/backups";
 import { buildDailyPlan, suggestSlot } from "@/lib/planner";
 import type { ArcPhase } from "@/lib/ramadan-day";
 import {
@@ -220,6 +221,32 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                       </Button>
                     )}
                   </div>
+                  {draftEmpty(d) && (
+                    <div className="flex flex-col gap-2">
+                      <span className="t-ui text-muted-foreground">Start from an idea, then make it yours:</span>
+                      <div className="flex flex-wrap gap-2">
+                        {GOAL_IDEAS.map((idea) => (
+                          <button
+                            key={idea.label}
+                            type="button"
+                            onClick={() =>
+                              update(index, {
+                                intention: idea.intention,
+                                goal: idea.goal,
+                                goal_minutes: String(idea.goal_minutes),
+                                backup: idea.backup,
+                                backup_minutes: String(idea.backup_minutes),
+                                slot: idea.slot,
+                              })
+                            }
+                            className="h-9 rounded-full border border-rule bg-surface px-3.5 font-label text-[13px] font-medium text-ink transition-colors duration-150 hover:border-faint"
+                          >
+                            + {idea.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <Field label="Why it matters to you">
                     <Input
                       personal
@@ -265,6 +292,7 @@ export function PrepareFlow({ phase }: { phase: ArcPhase }) {
                       />
                     </Field>
                   </div>
+                  <BackupIdea draft={d} onUse={(patch) => update(index, patch)} />
                   <Field label="When in the day" className="sm:max-w-xs">
                     <Select value={d.slot} onChange={(e) => update(index, { slot: e.target.value as Draft["slot"] })}>
                       {SLOTS.map((s) => (
@@ -382,4 +410,34 @@ function Intro({ title, children }: { title: string; children: React.ReactNode }
 
 function Footer({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">{children}</div>;
+}
+
+/** When a goal matches a common one and has no backup yet, offer the backup that usually works. */
+function BackupIdea({ draft, onUse }: { draft: Draft; onUse: (patch: Partial<Draft>) => void }) {
+  if (draft.backup.trim()) return null;
+  const idea = ideaForGoal(draft.goal);
+  if (!idea) return null;
+  return (
+    <div className="flex flex-col gap-3 rounded-[var(--radius-panel)] bg-wash p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-0.5">
+        <span className="t-ui text-muted-foreground">A backup that often works</span>
+        <span className="t-ui font-medium">
+          {idea.backup}, {idea.backup_minutes} min
+        </span>
+      </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() =>
+          onUse({
+            backup: idea.backup,
+            backup_minutes: String(idea.backup_minutes),
+            ...(draft.goal_minutes ? {} : { goal_minutes: String(idea.goal_minutes) }),
+          })
+        }
+      >
+        Use it
+      </Button>
+    </div>
+  );
 }
