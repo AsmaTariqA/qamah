@@ -24,8 +24,11 @@ Before Ramadan: prepare (what to improve, time and responsibilities, up to 3 goa
 - `proxy.ts`: refreshes the Supabase session; private routes redirect to `/login`.
 - `lib/ramadan-day.ts`: `getArc`, `RAMADAN` dates (1448 estimate: 8 Feb 2027, 30 days; update after moon sighting), `DEMO_JUMPS`, dip, letter windows, `isStruggling`, `countReturns`.
 - `lib/arc.ts`, `lib/data.ts`, `lib/planner.ts`, `lib/continuity.ts`, `lib/demo.ts`, `lib/supabase/*`.
+- Rest days (`rest_days`): one neutral state, no reason stored; `isDipActive`/`countReturns` skip them. Start date: `setups.start_offset` (-1..2) mirrored to the `qamah_start_offset` cookie (`lib/start.ts`), applied by `getArc({ startOffset })`; `arc.start` is the person's 1 Ramadan, so use `dateOfRamadanDay(d, arc.start)`.
+- `lib/backups.ts` (goal ideas with backups), `lib/calendar.ts` (.ics at `/plan/calendar`), `lib/letter-safety.ts` (no links/contacts in stranger letters; a DB trigger flags the same as `held_reason`).
+- `supabase/migrations/*.sql`: changes after schema.sql; also folded into schema.sql for fresh installs.
 - `supabase/schema.sql` (one file; `reset.sql` drops everything first). Stranger letters are approved by hand (`status = 'approved'`).
 - `components/ui/*`: primitives (Button/ButtonLink, Card, PageHeader, SectionTitle, Stat, ErrorText, Field/Input/Textarea/Select/ChoiceGroup/Toggle, Stamp, Seal/Envelope, icons). Build screens from these, never raw styles.
 - `components/app/*`: `AppShell` (256px sidebar on desktop, top nav on tablet, tab bar on phones, content max 1200px), `PublicShell`, nav, letters, month ledger, plan list, stepper. `components/demo-bar.tsx` is the top strip in demo mode.
-- Routes: `/` landing, `/login`, `/auth/callback`, `/prepare`, `/today`, `/plan`, `/letters`, `/reflect`, `/shawwal`, `/account`, `/demo`.
+- Routes: `/` landing, `/login`, `/auth/callback`, `/prepare`, `/today`, `/plan`, `/plan/calendar`, `/letters`, `/reflect`, `/shawwal`, `/account`, `/demo`, `/write` (public, no account), `/offline`. PWA: `app/manifest.ts`, `app/icons/*` (generated), `public/sw.js`.
 - Check-ins are keyed by calendar date (`on_date`).

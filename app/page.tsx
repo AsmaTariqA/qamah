@@ -33,10 +33,21 @@ async function Landing() {
             after Eid. Qamah helps you keep going when motivation and circumstances change.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Next arc={arc} signedIn={signedIn} prepared={prepared} />
-            <ButtonLink href="/demo" variant="secondary">
-              Try the demo
-            </ButtonLink>
+            {signedIn ? (
+              <>
+                <Next arc={arc} signedIn={signedIn} prepared={prepared} />
+                <ButtonLink href="/demo" variant="secondary">
+                  Try the demo
+                </ButtonLink>
+              </>
+            ) : (
+              <>
+                <ButtonLink href="/demo" variant="primary" arrow>
+                  See a whole Ramadan in two minutes
+                </ButtonLink>
+                <Next arc={arc} signedIn={signedIn} prepared={prepared} secondary />
+              </>
+            )}
           </div>
         </div>
         <div className="flex justify-center lg:justify-end">
@@ -99,11 +110,25 @@ function meta(arc: Arc): string {
   }
 }
 
-function Next({ arc, signedIn, prepared }: { arc: Arc; signedIn: boolean; prepared: boolean }) {
+function Next({
+  arc,
+  signedIn,
+  prepared,
+  secondary = false,
+}: {
+  arc: Arc;
+  signedIn: boolean;
+  prepared: boolean;
+  secondary?: boolean;
+}) {
   const late = arc.phase === "eid" || arc.phase === "after";
   if (!signedIn) {
     return (
-      <ButtonLink href={late ? "/login?next=/today" : "/login?next=/prepare"} variant="primary" arrow>
+      <ButtonLink
+        href={late ? "/login?next=/today" : "/login?next=/prepare"}
+        variant={secondary ? "secondary" : "primary"}
+        arrow={!secondary}
+      >
         {late ? "Sign in" : "Begin preparing"}
       </ButtonLink>
     );
