@@ -6,6 +6,7 @@ import { getAdjustments, getCommitments, getSetup, hasPrepared } from "@/lib/dat
 import { getSession } from "@/lib/supabase/server";
 import { AppShell, NoSession, PublicShell, ShellLoading, arcLabel } from "@/components/app/shell";
 import { PlanList } from "@/components/app/plan-list";
+import { buttonClass } from "@/components/ui/button";
 import { Card, PageHeader, SectionTitle, Stat } from "@/components/ui/layout";
 
 export const metadata: Metadata = { title: "Plan" };
@@ -84,6 +85,18 @@ async function PlanContent() {
                   Planned around {setup.responsibilities.map((r) => RESPONSIBILITY_WORDS[r] ?? r).join(", ")}.
                 </p>
               )}
+            </Card>
+          )}
+          {(arc.phase === "before" || arc.phase === "ramadan") && (
+            <Card className="flex flex-col gap-3">
+              <h2 className="t-title">In your calendar</h2>
+              <p className="t-ui text-muted-foreground">
+                Each goal at its time of day, with its backup in the note, and a reminder when your letter opens. Move
+                them to your own prayer times.
+              </p>
+              <a href="/plan/calendar" download className={buttonClass("secondary", "default", "self-start")}>
+                Add to calendar →
+              </a>
             </Card>
           )}
           <Card className="flex flex-col gap-3">
