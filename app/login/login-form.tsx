@@ -1,13 +1,101 @@
 "use client";
 
-import { useActionState } from "react";
+import Script from "next/script";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/layout";
-import { signInWithGoogle, type LoginState } from "./actions";
+import { signInWithGoogle, signInWithGoogleCode, type LoginState } from "./actions";
 
 const initial: LoginState = { status: "idle" };
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+
+/** The slice of Google Identity Services' code client that we use. */
+type CodeResponse = { code?: string; state?: string; error?: string };
+type CodeClient = { requestCode: () => void };
+type GoogleOAuth2 = {
+  initCodeClient: (config: {
+    client_id: string;
+    scope: string;
+    ux_mode: "popup";
+    select_account?: boolean;
+    state?: string;
+    callback: (response: CodeResponse) => void;
+    error_callback?: (error: { type: string }) => void;
+  }) => CodeClient;
+};
+declare global {
+  interface Window {
+    google?: { accounts?: { oauth2?: GoogleOAuth2 } };
+  }
+}
 
 export function LoginForm({ next }: { next: string }) {
+  return GOOGLE_CLIENT_ID ? <GooglePopupSignIn clientId={GOOGLE_CLIENT_ID} next={next} /> : <RedirectSignIn next={next} />;
+}
+
+/**
+ * Google's own popup (no redirect through supabase.co), so the account
+ * chooser names this site. Same button as before; only the plumbing differs.
+ */
+function GooglePopupSignIn({ clientId, next }: { clientId: string; next: string }) {
+  const client = useRef<CodeClient | null>(null);
+  const expectedState = useRef("");
+  const [ready, setReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [finishing, startFinishing] = useTransition();
+
+  function setUp() {
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2 || client.current) return;
+    expectedState.current = crypto.randomUUID();
+    client.current = oauth2.initCodeClient({
+      client_id: clientId,
+      scope: "openid email profile",
+      ux_mode: "popup",
+      select_account: true,
+      state: expectedState.current,
+      callback: (response) => {
+        setOpening(false);
+        if (!response.code || response.error || response.state !== expectedState.current) {
+          setError("Sign-in didn't finish. Try again.");
+          return;
+        }
+        const code = response.code;
+        startFinishing(async () => {
+          const result = await signInWithGoogleCode(code, next);
+          if (result?.status === "error") setError(result.message ?? "Sign-in didn't finish. Try again.");
+        });
+      },
+      error_callback: () => setOpening(false),
+    });
+    setReady(true);
+  }
+
+  function open() {
+    setError(null);
+    if (!client.current) return;
+    setOpening(true);
+    // Must run inside the click, or browsers block the popup.
+    client.current.requestCode();
+  }
+
+  const busy = !ready || opening || finishing;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={setUp} />
+      <button type="button" onClick={open} disabled={busy} className={buttonClass("secondary", "md", "w-full")}>
+        <GoogleMark />
+        {finishing ? "Signing you in…" : opening ? "Opening Google…" : "Continue with Google"}
+      </button>
+      {error && <ErrorText>{error}</ErrorText>}
+    </div>
+  );
+}
+
+/** Fallback when the Google client ID isn't configured: Supabase's redirect flow. */
+function RedirectSignIn({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signInWithGoogle, initial);
 
   return (

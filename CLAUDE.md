@@ -14,7 +14,7 @@ Before Ramadan: prepare (what to improve, time and responsibilities, up to 3 goa
 
 ## Rules
 
-- **Accounts:** Google sign-in only (Supabase OAuth, back through `/auth/callback`). No magic links, no passwords. Everything is private; no profiles, usernames or anything that reveals one person to another. Letters are anonymous. The /demo runs in a separate anonymous guest session.
+- **Accounts:** Google sign-in only. With `NEXT_PUBLIC_GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` set, `/login` uses Google's popup code client and `signInWithIdToken`, so Google's chooser names our domain, not supabase.co; without them it falls back to Supabase OAuth back through `/auth/callback`. No magic links, no passwords. Everything is private; no profiles, usernames or anything that reveals one person to another. Letters are anonymous. The /demo runs in a separate anonymous guest session.
 - **Time:** nothing reads the day except `getArc()` in `lib/ramadan-day.ts`. Server code calls `readArc()` (`lib/arc.ts`), which honours the demo cookie and the visitor's time zone and awaits `io()`; call it inside `<Suspense>`. Never `new Date()` in a component.
 - **No streaks, leaderboards or comparison.** Count returns (`countReturns`).
 - **No AI required.** The daily plan (`lib/planner.ts`) and continuation plan (`lib/continuity.ts`) are rule-based.
