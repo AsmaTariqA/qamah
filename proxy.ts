@@ -4,7 +4,7 @@ import { supabaseEnv } from "@/lib/supabase/env";
 import { DEMO_COOKIE } from "@/lib/ramadan-day";
 
 /** Routes that need an account (or the /demo guest session). */
-const PRIVATE = ["/prepare", "/today", "/plan", "/letters", "/reflect", "/shawwal", "/account"];
+const PRIVATE = ["/prepare", "/today", "/plan", "/agent", "/letters", "/reflect", "/shawwal", "/account"];
 
 /**
  * Keeps the Supabase session fresh on every request and sends signed-out

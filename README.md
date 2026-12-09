@@ -46,11 +46,34 @@ Next.js 16 (App Router, Cache Components, Partial Prefetching) · TypeScript · 
 | `supabase/schema.sql` | The whole schema with RLS; `supabase/migrations/` holds later changes |
 | `app/demo` | A seeded guest month you can jump through: Before, Day 1, Day 11, Night 27, Eid, Shawwal |
 
+## Qamah Agent (`/agent`)
+
+An adaptive planning assistant: tell it how your days have changed and it reads your plan and real check-ins, checks the plan against the time you have, and suggests a lighter version with a reason for each goal. Nothing changes until you press Approve.
+
+- **AI:** Groq's free API (no card), called only from the server. Default models, tried in order: `openai/gpt-oss-120b`, `llama-3.3-70b-versatile`, `openai/gpt-oss-20b`.
+- **Tools** (`lib/agent/tools.ts`): `get_user_plan`, `get_recent_check_ins`, `analyze_plan` (rule-based, `lib/agent/analyze.ts`), `propose_plan_update` (validated in `lib/agent/validate.ts`, stored as a pending row in `agent_proposals`, changes nothing) and `save_approved_plan_update`, which the model is never given: it runs only from the Approve button and checks that the proposal is yours, pending, not expired and that your plan hasn't changed since.
+- **Fallback:** on a missing or rejected key, a 429, a timeout or no available model, the rule-based planner (`lib/agent/fallback.ts`) answers through the same validation, and the reply says so.
+- **Honest:** with no check-ins it says it can't see any. It never claims to have saved anything.
+
+### Setup
+
+1. Run `supabase/migrations/20261210_agent_proposals.sql` in the Supabase SQL editor (already folded into `schema.sql` for fresh installs).
+2. Get a free key at console.groq.com → API Keys and add it to `.env.local` and to Vercel (Project → Settings → Environment Variables):
+
+| Variable | Required | |
+|---|---|---|
+| `GROQ_API_KEY` | yes | Server only. `GROK_API_KEY` is also read. Never prefix with `NEXT_PUBLIC_`. |
+| `GROQ_MODEL` | no | Comma-separated model ids to try in order. |
+| `GROQ_BASE_URL` | no | Defaults to `https://api.groq.com/openai/v1`. |
+
+3. Restart `npm run dev`. Without a key the page still works, on the rule-based planner.
+
 ## Running locally
 
 ```bash
 # .env.local: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
-# and optionally NEXT_PUBLIC_GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET
+# optionally NEXT_PUBLIC_GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET,
+# and GROQ_API_KEY for Qamah Agent
 npm install
 npm run dev
 ```

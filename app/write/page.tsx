@@ -41,14 +41,10 @@ async function WriteContent() {
         <div className="flex flex-col gap-10">
           <PageHeader
             meta="Write to a stranger"
-            title="Write to someone you'll never meet."
+            title="Write to someone you'll never meet"
             description={
               <>
-                <p>
-                  Most Ramadan plans thin out in the second week. That&apos;s when one person using Qamah opens a
-                  letter from a stranger. Yours could be the one they open.
-                </p>
-                <p>No names, no account. A person reads every letter before it&apos;s sent, and it goes to one reader, once.</p>
+                <p>Someone will open it in their hardest week. No names, no account.</p>
               </>
             }
           />
@@ -65,9 +61,6 @@ async function WriteContent() {
               </li>
             ))}
           </ol>
-          <p className="t-ui text-muted-foreground">
-            Leave out your name, links and contact details, so the letter stays anonymous for you both.
-          </p>
         </aside>
       </div>
     </PublicShell>

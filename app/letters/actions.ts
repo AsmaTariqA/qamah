@@ -30,7 +30,7 @@ export async function receiveStrangerLetter(): Promise<
   if (!canReceiveStrangerLetter(arc)) return { ok: false, error: "Not yet." };
   const { supabase } = await requireSession();
   const { data, error } = await supabase.rpc("receive_stranger_letter");
-  if (error) return { ok: false, error: "Couldn't fetch a letter. Try again." };
+  if (error) return { ok: false, error: "No letters available right now." };
   return { ok: true, letter: ((data ?? []) as StrangerLetter[])[0] ?? null };
 }
 

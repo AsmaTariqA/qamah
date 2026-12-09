@@ -24,22 +24,27 @@ async function activeCommitment(commitmentId: string) {
 }
 
 /** Today's check-in for one commitment. The date comes from the arc, never the client. */
-export async function setCheckin(commitmentId: string, state: CheckState): Promise<Result> {
+export async function setCheckin(commitmentId: string, state: CheckState, note?: string): Promise<Result> {
   if (!CHECK_STATES.includes(state)) return { ok: false, error: "Unknown check-in." };
   const { arc, session, commitment } = await activeCommitment(commitmentId);
   if (!commitment) return { ok: false, error: "Check-ins aren't open today." };
 
-  const { error } = await session.supabase.from("checkins").upsert(
-    {
-      user_id: session.userId,
-      commitment_id: commitmentId,
-      on_date: arc.date,
-      state,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "commitment_id,on_date" },
-  );
-  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  const row: Record<string, unknown> = {
+    user_id: session.userId,
+    commitment_id: commitmentId,
+    on_date: arc.date,
+    state,
+    updated_at: new Date().toISOString(),
+  };
+  const text = (note ?? "").trim().slice(0, 1000);
+  let { error } = await session.supabase
+    .from("checkins")
+    .upsert(text ? { ...row, note: text } : row, { onConflict: "commitment_id,on_date" });
+  // Before the Dec 9 migration there is no note column: save the answer without it.
+  if (error && text && ["PGRST204", "42703"].includes(error.code)) {
+    ({ error } = await session.supabase.from("checkins").upsert(row, { onConflict: "commitment_id,on_date" }));
+  }
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
   return { ok: true };
 }
 
@@ -59,7 +64,7 @@ export async function adjustCommitment(commitmentId: string, input: AdjustInput)
       .from("commitments")
       .update({ plan_version: "backup", updated_at: now })
       .eq("id", commitmentId);
-    if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    if (error) return { ok: false, error: "Couldn't save this. Try again." };
     await session.supabase.from("adjustments").insert({
       user_id: session.userId,
       commitment_id: commitmentId,
@@ -87,7 +92,7 @@ export async function adjustCommitment(commitmentId: string, input: AdjustInput)
     .from("commitments")
     .update({ goal, goal_minutes: gm, backup, backup_minutes: bm, plan_version: "goal", updated_at: now })
     .eq("id", commitmentId);
-  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
   await session.supabase.from("adjustments").insert({
     user_id: session.userId,
     commitment_id: commitmentId,
@@ -112,14 +117,14 @@ export async function setRestDay(resting: boolean): Promise<Result> {
 
   if (!resting) {
     const { error } = await supabase.from("rest_days").delete().eq("user_id", userId).eq("on_date", arc.date);
-    if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    if (error) return { ok: false, error: "Couldn't save this. Try again." };
     return { ok: true };
   }
 
   const { error } = await supabase
     .from("rest_days")
     .upsert({ user_id: userId, on_date: arc.date }, { onConflict: "user_id,on_date", ignoreDuplicates: true });
-  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
   await supabase.from("checkins").delete().eq("user_id", userId).eq("on_date", arc.date);
   return { ok: true };
 }
@@ -136,7 +141,7 @@ export async function setStartOffset(offset: number): Promise<Result> {
     .update({ start_offset: offset, updated_at: new Date().toISOString() })
     .eq("user_id", userId)
     .select("user_id");
-  if (error) return { ok: false, error: "Couldn't save that. Try again." };
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
   if (!data?.length) return { ok: false, error: "Prepare your plan first." };
   await writeStartCookie(offset);
   return { ok: true };

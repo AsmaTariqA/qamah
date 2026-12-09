@@ -24,6 +24,8 @@ create table if not exists public.setups (
   responsibilities  text[] not null default '{}',
   -- Moon sighting differs by country: days from the estimated first of Ramadan.
   start_offset      smallint not null default 0 constraint setups_start_offset_range check (start_offset between -1 and 2),
+  -- "Other" answers from Prepare, in the person's own words.
+  notes             text check (notes is null or char_length(notes) <= 2000),
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
@@ -77,6 +79,8 @@ create table if not exists public.checkins (
   commitment_id  uuid not null references public.commitments (id) on delete cascade,
   on_date        date not null,
   state          text not null check (state in ('completed', 'partial', 'backup', 'adjust')),
+  -- An "Other" check-in, in the person's own words.
+  note           text check (note is null or char_length(note) <= 1000),
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   unique (commitment_id, on_date)
@@ -327,3 +331,43 @@ grant insert on public.stranger_letters to anon;
 -- insert into public.stranger_letters (author_id, body, status, is_seed, source) values
 --   (null, '<letter one>', 'approved', true, 'seed'),
 --   (null, '<letter two>', 'approved', true, 'seed');
+
+-- ---------------------------------------------------------------------
+-- Qamah Agent proposals (also in migrations/20261210_agent_proposals.sql).
+-- ---------------------------------------------------------------------
+create table if not exists public.agent_proposals (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  status      text not null default 'pending'
+              check (status in ('pending', 'applying', 'approved', 'rejected', 'superseded', 'stale', 'failed')),
+  -- 'ai' when the Groq model wrote it, 'rules' when the rule-based fallback did.
+  source      text not null check (source in ('ai', 'rules')),
+  model       text check (model is null or char_length(model) <= 100),
+  summary     text not null check (char_length(summary) between 1 and 600),
+  -- [{ commitment_id, before: {...}, after: {...}, reason }]
+  changes     jsonb not null check (jsonb_typeof(changes) = 'array'),
+  created_at  timestamptz not null default now(),
+  decided_at  timestamptz,
+  expires_at  timestamptz not null default (now() + interval '1 day')
+);
+
+create index if not exists agent_proposals_user_created
+  on public.agent_proposals (user_id, created_at desc);
+
+alter table public.agent_proposals enable row level security;
+
+drop policy if exists "own proposals read" on public.agent_proposals;
+create policy "own proposals read" on public.agent_proposals
+  for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists "own proposals insert" on public.agent_proposals;
+create policy "own proposals insert" on public.agent_proposals
+  for insert to authenticated with check (user_id = auth.uid() and status = 'pending');
+
+drop policy if exists "own proposals update" on public.agent_proposals;
+create policy "own proposals update" on public.agent_proposals
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "own proposals delete" on public.agent_proposals;
+create policy "own proposals delete" on public.agent_proposals
+  for delete to authenticated using (user_id = auth.uid());

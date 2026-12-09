@@ -11,7 +11,7 @@ export default function OfflinePage() {
       <div className="py-12 md:py-20">
         <PageHeader
           meta="No connection"
-          title="You're offline."
+          title="You're offline"
           description={
             <p>
               Qamah keeps your days on the server, not on this phone, so it needs a connection to show them. Your plan

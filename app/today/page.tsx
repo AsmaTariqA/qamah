@@ -60,8 +60,8 @@ async function TodayContent() {
       <AppShell arc={arc}>
         <PageHeader
           meta={label.secondary}
-          title="Ramadan has ended."
-          description={<p>Qamah opens again before next Ramadan. You can still walk through the month in the demo.</p>}
+          title="Ramadan has ended"
+          description={<p>See you next Ramadan.</p>}
           actions={
             <ButtonLink href="/demo" variant="primary">
               Try the demo
@@ -78,8 +78,8 @@ async function TodayContent() {
       <AppShell arc={arc}>
         <PageHeader
           meta={label.primary}
-          title="Your plan is ready."
-          description={<p>Check-ins open on the first day of Ramadan. This is what a day looks like.</p>}
+          title="Today."
+          description={<p>Check-ins open on day one.</p>}
         />
         <Card padding="none">
           <PlanList commitments={commitments} />
@@ -103,12 +103,12 @@ async function TodayContent() {
       <AppShell arc={arc}>
         <PageHeader
           meta="Eid al-Fitr"
-          title="Eid Mubarak."
+          title="Eid Mubarak"
           description={
             <p>
               {reflection
-                ? "Your reflection is saved. Rest today. Your plan for ordinary days starts tomorrow."
-                : "Before the month slips away, look back at what you kept and what you learned."}
+                ? "Rest today. Your plan starts tomorrow."
+                : "Look back before it slips away."}
             </p>
           }
           actions={
@@ -130,7 +130,7 @@ async function TodayContent() {
         <PageHeader
           meta={label.primary}
           title="What will you carry on?"
-          description={<p>Look back at the month, then choose a few habits to keep in ordinary life.</p>}
+          description={<p>Choose a few habits to keep.</p>}
           actions={
             <ButtonLink href="/reflect" variant="primary" arrow>
               Reflect and plan

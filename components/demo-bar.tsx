@@ -29,7 +29,7 @@ export function DemoBar({ date }: { date: string }) {
   return (
     <nav aria-label="Demo" className="relative z-30 bg-ink text-paper" aria-busy={pending}>
       <div className="mx-auto flex h-12 max-w-[1440px] items-center gap-2 pl-3 pr-2 md:gap-3 md:px-6">
-        <span className="hidden flex-none rounded-full border border-paper/25 px-2.5 py-0.5 font-label text-[11px] font-medium tracking-[0.06em] text-paper/80 uppercase sm:inline">
+        <span className="hidden flex-none rounded-xl border border-paper/25 px-2.5 py-0.5 font-label text-[11px] font-medium tracking-[0.06em] text-paper/80 uppercase sm:inline">
           Demo
         </span>
 
@@ -45,7 +45,7 @@ export function DemoBar({ date }: { date: string }) {
                   disabled={pending}
                   aria-current={active ? "step" : undefined}
                   onClick={() => startTransition(() => setDemoDay(jump.date))}
-                  className={`h-8 flex-none rounded-full px-3.5 font-label text-[12.5px] font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-60 ${
+                  className={`h-8 flex-none rounded-xl px-3.5 font-label text-[12.5px] font-medium whitespace-nowrap transition-colors duration-150 disabled:opacity-60 ${
                     active ? "bg-paper text-ink" : "text-paper/75 hover:bg-paper/10 hover:text-paper"
                   }`}
                 >
@@ -62,7 +62,7 @@ export function DemoBar({ date }: { date: string }) {
             type="button"
             disabled={pending}
             onClick={() => startTransition(() => resetDemo())}
-            className="h-8 rounded-full px-2.5 font-label text-[12.5px] font-medium text-paper/75 hover:bg-paper/10 hover:text-paper disabled:opacity-60"
+            className="h-8 rounded-xl px-2.5 font-label text-[12.5px] font-medium text-paper/75 hover:bg-paper/10 hover:text-paper disabled:opacity-60"
           >
             Reset
           </button>
@@ -70,7 +70,7 @@ export function DemoBar({ date }: { date: string }) {
             type="button"
             disabled={pending}
             onClick={() => startTransition(() => exitDemo())}
-            className="h-8 rounded-full border border-paper/30 px-3.5 font-label text-[12.5px] font-medium text-paper hover:bg-paper hover:text-ink disabled:opacity-60"
+            className="h-8 rounded-xl border border-paper/30 px-3.5 font-label text-[12.5px] font-medium text-paper hover:bg-paper hover:text-ink disabled:opacity-60"
           >
             Exit
           </button>

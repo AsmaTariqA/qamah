@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { GOAL_IDEAS, ideaForGoal } from "@/lib/backups";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { GOAL_IDEAS, ideaForGoal, type GoalIdea } from "@/lib/backups";
 import { buildDailyPlan, suggestSlot } from "@/lib/planner";
 import type { ArcPhase } from "@/lib/ramadan-day";
 import {
@@ -13,14 +13,24 @@ import {
   type Setup,
 } from "@/lib/types";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, Divider, ErrorText, PageHeader, sectionNumber } from "@/components/ui/layout";
-import { ChoiceGroup, Field, Input, Select, Textarea, Toggle } from "@/components/ui/form";
+import { ErrorText } from "@/components/ui/layout";
+import { ChoiceGroup, Field, Input, Select } from "@/components/ui/form";
 import { Envelope } from "@/components/ui/seal";
-import { Stepper } from "@/components/app/stepper";
-import { WriteStrangerLetter } from "@/components/app/letters";
+import { Toast } from "@/components/ui/toast";
+import { STEP_ICONS } from "@/components/ui/step-icons";
 import { savePrepare } from "./actions";
 
-const STEPS = ["What you hope for", "Your real days", "A few goals", "Your daily plan", "A letter"];
+/** The five steps, named as the landing page names them, kept short. */
+const STEPS = ["Intention", "Your days", "Goals", "Daily plan", "Letter"];
+
+/** One short question per step. */
+const QUESTIONS = [
+  "What do you hope for?",
+  "Plan for the days you actually have.",
+  "What matters most?",
+  "What happens when plans change?",
+  "Leave a reminder for yourself.",
+];
 
 const TIME_OPTIONS = [15, 30, 45, 60, 90, 120].map((m) => ({
   value: m,
@@ -31,24 +41,26 @@ const RESPONSIBILITY_LABELS: Record<Responsibility, string> = {
   work: "Work",
   study: "Study",
   caregiving: "Caring for others",
-  household: "Running a home",
+  household: "Home",
   health: "Health",
-  commute: "A long commute",
+  commute: "Commute",
 };
+
+const MAX_INTENTIONS = 3;
 
 type Draft = Omit<CommitmentDraft, "goal_minutes" | "backup_minutes"> & {
   goal_minutes: string;
   backup_minutes: string;
 };
 
-function emptyDraft(responsibilities: Responsibility[], index: number): Draft {
+function draftFor(intention: string, responsibilities: Responsibility[], index: number, idea?: GoalIdea | null): Draft {
   return {
-    intention: "",
-    goal: "",
-    goal_minutes: "",
-    backup: "",
-    backup_minutes: "",
-    slot: suggestSlot(responsibilities, index),
+    intention,
+    goal: idea?.goal ?? "",
+    goal_minutes: String(idea?.goal_minutes ?? 20),
+    backup: idea?.backup ?? "",
+    backup_minutes: String(idea?.backup_minutes ?? 5),
+    slot: idea?.slot ?? suggestSlot(responsibilities, index),
   };
 }
 
@@ -64,380 +76,611 @@ function draftComplete(d: Draft): boolean {
   return !!d.goal.trim() && !!d.backup.trim() && gm >= 1 && bm >= 1 && bm <= gm;
 }
 
-const draftEmpty = (d: Draft) => !d.goal.trim() && !d.backup.trim() && !d.intention.trim();
-const digits = (v: string) => v.replace(/\D/g, "").slice(0, 3);
-
+/**
+ * Prepare, as a guided conversation rather than a form: one question at a
+ * time. On wide screens the question sits on the left under a large step
+ * number, and the answer on a parchment card to the right; on phones they
+ * stack. Steps already answered can be revisited from the step list.
+ */
 export function PrepareFlow({ phase }: { phase: ArcPhase }) {
   const [step, setStep] = useState(0);
   const [sealed, setSealed] = useState(false);
   const [improve, setImprove] = useState("");
   const [available, setAvailable] = useState<number | null>(null);
   const [responsibilities, setResponsibilities] = useState<Responsibility[]>([]);
-  const [drafts, setDrafts] = useState<Draft[]>([emptyDraft([], 0)]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [letter, setLetter] = useState("");
+  // "Other" answers in step 2: a number of minutes and a few words of their own.
+  const [timeOther, setTimeOther] = useState(false);
+  const [otherMinutes, setOtherMinutes] = useState("");
+  const [timeNote, setTimeNote] = useState("");
+  const [daysOther, setDaysOther] = useState(false);
+  const [daysNote, setDaysNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const filled = drafts.filter((d) => !draftEmpty(d));
-  const goalsReady = filled.length > 0 && filled.every(draftComplete);
-  const setup: Setup = { improve, available_minutes: available ?? 0, responsibilities };
+  const goalsReady = drafts.length > 0 && drafts.every(draftComplete);
+  const minutesOther = Number(otherMinutes);
+  const minutes = timeOther ? (minutesOther >= 5 && minutesOther <= 600 ? minutesOther : null) : available;
+  const setup: Setup = { improve, available_minutes: minutes ?? 0, responsibilities };
+  const notes = [
+    timeOther && timeNote.trim() ? `My time: ${timeNote.trim()}` : "",
+    daysOther && daysNote.trim() ? `What else fills my days: ${daysNote.trim()}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const plan = useMemo(
-    () => (goalsReady && available ? buildDailyPlan(setup, filled.map(toCommitmentDraft)) : null),
+    () => (goalsReady && minutes ? buildDailyPlan(setup, drafts.map(toCommitmentDraft)) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [goalsReady, available, responsibilities, drafts],
+    [goalsReady, minutes, responsibilities, drafts],
   );
+
+  /** Furthest step that may be opened from the step list. */
+  const reachable = !improve.trim() ? 0 : !minutes ? 1 : drafts.length === 0 ? 2 : !goalsReady ? 3 : 4;
 
   function update(index: number, patch: Partial<Draft>) {
     setDrafts((current) => current.map((d, i) => (i === index ? { ...d, ...patch } : d)));
   }
 
+  function addIntention(text: string, idea?: GoalIdea | null) {
+    const intention = text.trim();
+    if (!intention || drafts.length >= MAX_INTENTIONS) return;
+    if (drafts.some((d) => d.intention.toLowerCase() === intention.toLowerCase())) return;
+    setDrafts((current) => [...current, draftFor(intention, responsibilities, current.length, idea ?? ideaForGoal(intention))]);
+  }
+
   function seal() {
     setError(null);
     startTransition(async () => {
-      const result = await savePrepare({ setup, drafts: filled.map(toCommitmentDraft), letter });
+      const result = await savePrepare({ setup, drafts: drafts.map(toCommitmentDraft), letter, notes });
       if (result.ok) setSealed(true);
       else setError(result.error);
     });
   }
 
-  if (sealed) {
-    return (
-      <>
-        <PageHeader
-          meta="Prepared"
-          title="Sealed. You're ready."
-          description={
-            <p>
-              {phase === "before"
-                ? "Your plan is set and your letter waits for week two. Check-ins open on the first day of Ramadan."
-                : "Your plan is set and your letter waits for week two."}
-            </p>
-          }
-          actions={
-            <ButtonLink href="/today" variant="primary" arrow>
-              {phase === "before" ? "See your plan" : "Go to today"}
-            </ButtonLink>
-          }
-        />
-        <div className="grid items-start gap-8 lg:grid-cols-2">
-          <Card padding="lg" className="flex justify-center">
-            <Envelope />
-          </Card>
-          <WriteStrangerLetter />
-        </div>
-      </>
-    );
-  }
+  if (sealed) return <Complete phase={phase} intentions={drafts.map((d) => d.intention)} />;
 
-  const back = step > 0 && (
-    <Button variant="ghost" disabled={pending} onClick={() => setStep(step - 1)}>
-      Back
-    </Button>
-  );
+  const go = (n: number) => {
+    setError(null);
+    setStep(n);
+  };
 
   return (
-    <>
-      <PageHeader size="heading" meta="Prepare for Ramadan" title="Plan for your weakest self." />
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10">
+      <StepList current={step} reachable={reachable} onGo={go} />
 
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-        <Stepper steps={STEPS} current={step} />
+      <header key={`q-${step}`} className="rise-in flex items-end gap-5">
+        <span className="wordmark text-[72px] text-faint md:text-[96px]" aria-hidden="true">
+          {step + 1}
+        </span>
+        <h1 className="t-display pb-2">{QUESTIONS[step]}</h1>
+      </header>
 
-        <Card padding="lg" className="flex max-w-3xl flex-col gap-8">
-          {step === 0 && (
-            <>
-              <Intro title="What would you like this Ramadan to change?">
-                Not a list of everything. The thing you&apos;d be glad of on Eid.
-              </Intro>
-              <Field label="In your own words">
-                <Textarea personal value={improve} maxLength={500} onChange={(e) => setImprove(e.target.value)} />
-              </Field>
-              <Footer>
-                <Button variant="primary" disabled={!improve.trim()} onClick={() => setStep(1)} arrow>
-                  Next
-                </Button>
-              </Footer>
-            </>
-          )}
+      <section
+        key={`a-${step}`}
+        aria-label={STEPS[step]}
+        className="rise-in flex flex-col gap-8 rounded-[28px] bg-surface p-6 text-ink md:p-10"
+      >
+        {step === 0 && (
+          <>
+            <textarea
+                className="ruled t-letter min-h-56 w-full resize-y border-0 bg-transparent text-ink placeholder:text-faint focus:outline-none"
+                placeholder="I hope this Ramadan..."
+                value={improve}
+                maxLength={500}
+                onChange={(e) => setImprove(e.target.value)}
+                aria-label="What you hope for"
+              />
+            <Footer>
+              <Button variant="primary" disabled={!improve.trim()} onClick={() => go(1)} arrow>
+                Continue
+              </Button>
+            </Footer>
+          </>
+        )}
 
-          {step === 1 && (
-            <>
-              <Intro title="Plan for the days you actually have.">
-                Ramadan doesn&apos;t clear your calendar. Be honest about your time, and the plan fits inside it.
-              </Intro>
-              <ChoiceGroup label="Time you can give each day" options={TIME_OPTIONS} value={available} onChange={setAvailable} />
-              <div className="flex flex-col gap-2">
-                <span className="t-ui font-medium">What else fills your days</span>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {RESPONSIBILITIES.map((r) => (
-                    <Toggle
-                      key={r}
-                      checked={responsibilities.includes(r)}
-                      onChange={(on) =>
-                        setResponsibilities((current) => (on ? [...current, r] : current.filter((x) => x !== r)))
-                      }
-                    >
-                      {RESPONSIBILITY_LABELS[r]}
-                    </Toggle>
-                  ))}
-                </div>
-              </div>
-              <Footer>
-                <Button
-                  variant="primary"
-                  disabled={!available}
-                  arrow
+        {step === 1 && (
+          <>
+            <PillGroup label="Time each day" role="radiogroup">
+              {TIME_OPTIONS.map((o) => (
+                <Pill
+                  key={o.value}
+                  role="radio"
+                  on={!timeOther && available === o.value}
                   onClick={() => {
-                    setDrafts((current) => current.map((d, i) => (draftEmpty(d) ? emptyDraft(responsibilities, i) : d)));
-                    setStep(2);
+                    setTimeOther(false);
+                    setAvailable(o.value);
                   }}
                 >
-                  Next
-                </Button>
-                {back}
-              </Footer>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <Intro title="A few goals, each with a backup.">
-                Up to three. The backup is the smaller version for days you have nothing left. On those days, the
-                backup is the plan.
-              </Intro>
-
-              {drafts.map((d, index) => (
-                <div key={index} className="flex flex-col gap-5">
-                  {index > 0 && <Divider />}
-                  <div className="flex items-center justify-between">
-                    <span className="t-meta text-muted-foreground">Goal {sectionNumber(index + 1)}</span>
-                    {drafts.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDrafts((current) => current.filter((_, i) => i !== index))}
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                  {draftEmpty(d) && (
-                    <div className="flex flex-col gap-2">
-                      <span className="t-ui text-muted-foreground">Start from an idea, then make it yours:</span>
-                      <div className="flex flex-wrap gap-2">
-                        {GOAL_IDEAS.map((idea) => (
-                          <button
-                            key={idea.label}
-                            type="button"
-                            onClick={() =>
-                              update(index, {
-                                intention: idea.intention,
-                                goal: idea.goal,
-                                goal_minutes: String(idea.goal_minutes),
-                                backup: idea.backup,
-                                backup_minutes: String(idea.backup_minutes),
-                                slot: idea.slot,
-                              })
-                            }
-                            className="h-9 rounded-full border border-rule bg-surface px-3.5 font-label text-[13px] font-medium text-ink transition-colors duration-150 hover:border-faint"
-                          >
-                            + {idea.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <Field label="Why it matters to you">
-                    <Input
-                      personal
-                      value={d.intention}
-                      maxLength={300}
-                      placeholder="To feel close to the Quran again"
-                      onChange={(e) => update(index, { intention: e.target.value })}
-                    />
-                  </Field>
-                  <div className="grid gap-4 sm:grid-cols-[1fr_112px]">
-                    <Field label="The goal">
-                      <Input
-                        personal
-                        value={d.goal}
-                        maxLength={200}
-                        placeholder="Read a juz"
-                        onChange={(e) => update(index, { goal: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="Minutes">
-                      <Input
-                        inputMode="numeric"
-                        value={d.goal_minutes}
-                        placeholder="40"
-                        onChange={(e) => update(index, { goal_minutes: digits(e.target.value) })}
-                      />
-                    </Field>
-                    <Field label="The backup">
-                      <Input
-                        personal
-                        value={d.backup}
-                        maxLength={200}
-                        placeholder="Read one page, slowly"
-                        onChange={(e) => update(index, { backup: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="Minutes">
-                      <Input
-                        inputMode="numeric"
-                        value={d.backup_minutes}
-                        placeholder="5"
-                        onChange={(e) => update(index, { backup_minutes: digits(e.target.value) })}
-                      />
-                    </Field>
-                  </div>
-                  <BackupIdea draft={d} onUse={(patch) => update(index, patch)} />
-                  <Field label="When in the day" className="sm:max-w-xs">
-                    <Select value={d.slot} onChange={(e) => update(index, { slot: e.target.value as Draft["slot"] })}>
-                      {SLOTS.map((s) => (
-                        <option key={s} value={s}>
-                          {SLOT_LABELS[s]}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  {d.goal_minutes !== "" && Number(d.backup_minutes) > Number(d.goal_minutes) && (
-                    <ErrorText>The backup should take less time than the goal.</ErrorText>
-                  )}
-                </div>
+                  {o.label}
+                </Pill>
               ))}
-
-              {drafts.length < 3 && (
-                <Button
-                  variant="secondary"
-                  className="self-start"
-                  onClick={() => setDrafts((current) => [...current, emptyDraft(responsibilities, current.length)])}
-                >
-                  Add another goal
-                </Button>
-              )}
-
-              <Footer>
-                <Button variant="primary" disabled={!goalsReady} onClick={() => setStep(3)} arrow>
-                  See your daily plan
-                </Button>
-                {back}
-              </Footer>
-            </>
-          )}
-
-          {step === 3 && plan && (
-            <>
-              <Intro title="Here is a day you can keep.">
-                {plan.notes.map((note) => (
-                  <span key={note} className="block">
-                    {note}
-                  </span>
-                ))}
-              </Intro>
-              <ol className="divide-y divide-rule rounded-[var(--radius-panel)] border border-rule">
-                {plan.items.map((item) => {
-                  const d = filled[item.index];
-                  return (
-                    <li key={item.index} className="grid gap-1 px-4 py-4 sm:grid-cols-[150px_1fr] sm:gap-4">
-                      <span className="t-ui text-muted-foreground">
-                        {SLOT_LABELS[item.slot]} · {item.minutes} min
-                      </span>
-                      <div className="flex flex-col gap-0.5">
-                        <span className="t-title">{item.version === "goal" ? d.goal : d.backup}</span>
-                        <span className="t-ui text-muted-foreground">
-                          {item.version === "goal" ? `Backup: ${d.backup}` : `Starting with the backup. The goal: ${d.goal}`}
-                        </span>
-                      </div>
-                    </li>
+              <Pill role="radio" on={timeOther} onClick={() => setTimeOther(true)}>
+                Other
+              </Pill>
+            </PillGroup>
+            {timeOther && (
+              <OtherField
+                minutes={{ value: otherMinutes, onChange: setOtherMinutes }}
+                label="In your words"
+                placeholder="Some days an hour, some days ten minutes..."
+                value={timeNote}
+                onChange={setTimeNote}
+              />
+            )}
+            <PillGroup label="Your days also hold">
+              {RESPONSIBILITIES.map((r) => {
+                const on = responsibilities.includes(r);
+                return (
+                  <Pill
+                    key={r}
+                    on={on}
+                    role="checkbox"
+                    onClick={() => setResponsibilities((current) => (on ? current.filter((x) => x !== r) : [...current, r]))}
+                  >
+                    {RESPONSIBILITY_LABELS[r]}
+                  </Pill>
+                );
+              })}
+              <Pill role="checkbox" on={daysOther} onClick={() => setDaysOther(!daysOther)}>
+                Other
+              </Pill>
+            </PillGroup>
+            {daysOther && (
+              <OtherField
+                label="In your words"
+                placeholder="Night shifts twice a week..."
+                value={daysNote}
+                onChange={setDaysNote}
+              />
+            )}
+            <Footer back={() => go(0)}>
+              <Button
+                variant="primary"
+                disabled={!minutes}
+                arrow
+                onClick={() => {
+                  // Time slots follow the responsibilities, unless the person already chose them.
+                  setDrafts((current) =>
+                    current.map((d, i) => (d.goal ? d : { ...d, slot: suggestSlot(responsibilities, i) })),
                   );
-                })}
+                  go(2);
+                }}
+              >
+                Continue
+              </Button>
+            </Footer>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <IntentionInput disabled={drafts.length >= MAX_INTENTIONS} onAdd={(t) => addIntention(t)} />
+
+            {drafts.length > 0 && (
+              <ol className="flex flex-col gap-2">
+                {drafts.map((d, i) => (
+                  <li key={d.intention} className="rise-in flex items-center gap-4 rounded-2xl bg-wash px-5 py-4">
+                    <span className="wordmark text-[32px] leading-none" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <span className="t-title min-w-0 flex-1">{d.intention}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove ${d.intention}`}
+                      onClick={() => setDrafts((current) => current.filter((_, j) => j !== i))}
+                    >
+                      −
+                    </Button>
+                  </li>
+                ))}
               </ol>
-              <p className="t-ui text-muted-foreground">
-                {plan.planned} of {setup.available_minutes} minutes a day
-              </p>
-              <Footer>
-                <Button variant="primary" onClick={() => setStep(4)} arrow>
-                  Write your letter
-                </Button>
-                <Button variant="ghost" onClick={() => setStep(2)}>
-                  Change goals
-                </Button>
-              </Footer>
-            </>
-          )}
+            )}
 
-          {step === 4 && (
-            <>
-              <Intro title="Write to yourself in week two.">
-                Around the second week, motivation thins. Tell that person why you started and what you want them to
-                remember. It stays sealed until then.
-              </Intro>
-              <div className="deckle flex flex-col gap-3 bg-paper px-6 py-8 md:px-8">
-                <span className="t-meta text-muted-foreground">To me, in week two</span>
-                <textarea
-                  className="t-letter min-h-72 w-full resize-y border-0 bg-transparent text-ink focus:outline-none"
-                  value={letter}
-                  maxLength={4000}
-                  onChange={(e) => setLetter(e.target.value)}
-                  aria-label="Letter to your week-two self"
-                />
+            {drafts.length < MAX_INTENTIONS && (
+              <PillGroup label="Ideas">
+                {GOAL_IDEAS.filter((idea) => !drafts.some((d) => d.intention === idea.intention)).map((idea) => (
+                  <Pill key={idea.label} onClick={() => addIntention(idea.intention, idea)}>
+                    + {idea.label}
+                  </Pill>
+                ))}
+              </PillGroup>
+            )}
+            <p className="t-meta text-muted-foreground">Up to three.</p>
+
+            <Footer back={() => go(1)}>
+              <Button variant="primary" disabled={drafts.length === 0} onClick={() => go(3)} arrow>
+                Continue
+              </Button>
+            </Footer>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            {drafts.map((d, index) => (
+              <PlanDraft key={d.intention} draft={d} onChange={(patch) => update(index, patch)} />
+            ))}
+
+            {plan && (
+              <div className="flex flex-col gap-3">
+                <span className="t-meta text-muted-foreground">Your day</span>
+                <ol className="flex flex-col gap-2">
+                  {plan.items.map((item) => {
+                    const d = drafts[item.index];
+                    return (
+                      <li key={item.index} className="flex items-baseline gap-4 rounded-2xl bg-wash px-5 py-3">
+                        <span className="t-meta w-24 shrink-0 text-muted-foreground">{SLOT_LABELS[item.slot]}</span>
+                        <span className="t-ui min-w-0 flex-1 font-medium">{item.version === "goal" ? d.goal : d.backup}</span>
+                        <span className="t-meta shrink-0">{item.minutes} min</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="t-meta text-muted-foreground">
+                  {plan.planned} of {setup.available_minutes} min
+                </p>
               </div>
-              {error && <ErrorText>{error}</ErrorText>}
-              <Footer>
-                <Button variant="primary" disabled={pending || !letter.trim()} onClick={seal}>
-                  {pending ? "Sealing…" : "Seal it"}
-                </Button>
-                {back}
-              </Footer>
-            </>
-          )}
-        </Card>
-      </div>
-    </>
-  );
-}
+            )}
 
-function Intro({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <h2 className="t-heading">{title}</h2>
-      <p className="t-body text-muted-foreground">{children}</p>
+            <Footer back={() => go(2)}>
+              <Button variant="primary" disabled={!goalsReady} onClick={() => go(4)} arrow>
+                Continue
+              </Button>
+            </Footer>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <div className="flex flex-col gap-3 rounded-2xl bg-wash px-6 py-8 md:px-8">
+              <span className="t-meta text-muted-foreground">To me, week two</span>
+              <textarea
+                className="ruled t-letter min-h-72 w-full resize-y border-0 bg-transparent text-ink placeholder:text-faint focus:outline-none"
+                placeholder="Dear future me..."
+                value={letter}
+                maxLength={4000}
+                onChange={(e) => setLetter(e.target.value)}
+                aria-label="Letter to your second-week self"
+              />
+            </div>
+            {error && <ErrorText>{error}</ErrorText>}
+            <Footer back={pending ? undefined : () => go(3)}>
+              <Button variant="primary" disabled={pending || !letter.trim()} onClick={seal} arrow={!pending}>
+                {pending ? "Sealing…" : "Seal my letter"}
+              </Button>
+            </Footer>
+          </>
+        )}
+      </section>
     </div>
   );
 }
 
-function Footer({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">{children}</div>;
+/**
+ * The five steps in a row along the top, each with its own icon. A line runs
+ * behind them and fills to the current step, sliding sideways as you move on.
+ */
+function StepList({ current, reachable, onGo }: { current: number; reachable: number; onGo: (n: number) => void }) {
+  const fill = (current / (STEPS.length - 1)) * 100;
+  return (
+    <nav aria-label="Steps" className="relative">
+      <span className="absolute top-7 right-[10%] left-[10%] h-px bg-wash-strong" aria-hidden="true" />
+      <span
+        className="absolute top-7 left-[10%] h-px bg-[var(--chosen-bg)] transition-[width] duration-700 ease-out"
+        style={{ width: `${fill * 0.8}%` }}
+        aria-hidden="true"
+      />
+      <ol className="relative grid grid-cols-5">
+        {STEPS.map((s, i) => {
+          const state = i === current ? "current" : i <= reachable ? "open" : "ahead";
+          const Icon = STEP_ICONS[i];
+          return (
+            <li key={s} className="flex justify-center">
+              <button
+                type="button"
+                disabled={state === "ahead"}
+                aria-current={state === "current" ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${s}`}
+                onClick={() => onGo(i)}
+                className="group flex flex-col items-center gap-2 disabled:cursor-default"
+              >
+                <span
+                  className={`grid size-14 place-items-center rounded-full border transition-all duration-500 ${
+                    state === "current"
+                      ? "scale-110 border-transparent bg-[var(--chosen-bg)] text-[var(--chosen-fg)]"
+                      : i < current
+                        ? "border-transparent bg-surface text-ink"
+                        : state === "open"
+                          ? "border-wash-strong bg-paper text-ink group-hover:bg-wash"
+                          : "border-parchment/25 bg-paper text-parchment/55"
+                  }`}
+                >
+                  <Icon size={26} />
+                </span>
+                <span
+                  className={`hidden font-label text-[13px] font-medium sm:block ${
+                    state === "ahead" ? "text-parchment/55" : "text-ink"
+                  }`}
+                >
+                  {s}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
 }
 
-/** When a goal matches a common one and has no backup yet, offer the backup that usually works. */
-function BackupIdea({ draft, onUse }: { draft: Draft; onUse: (patch: Partial<Draft>) => void }) {
-  if (draft.backup.trim()) return null;
-  const idea = ideaForGoal(draft.goal);
-  if (!idea) return null;
+function Footer({ back, children }: { back?: () => void; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-[var(--radius-panel)] bg-wash p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-col gap-0.5">
-        <span className="t-ui text-muted-foreground">A backup that often works</span>
-        <span className="t-ui font-medium">
-          {idea.backup}, {idea.backup_minutes} min
-        </span>
+    <div className="flex flex-wrap items-center gap-3 pt-2">
+      {children}
+      {back && (
+        <Button variant="ghost" onClick={back}>
+          Back
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function PillGroup({
+  label,
+  role = "group",
+  children,
+}: {
+  label: string;
+  role?: "group" | "radiogroup";
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="t-ui font-medium">{label}</span>
+      <div role={role} aria-label={label} className="flex flex-wrap gap-2">
+        {children}
       </div>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() =>
-          onUse({
-            backup: idea.backup,
-            backup_minutes: String(idea.backup_minutes),
-            ...(draft.goal_minutes ? {} : { goal_minutes: String(idea.goal_minutes) }),
-          })
-        }
-      >
-        Use it
+    </div>
+  );
+}
+
+/** A rounded pill: a choice that can be on or off, or an idea to add. */
+function Pill({
+  on,
+  role,
+  onClick,
+  children,
+}: {
+  on?: boolean;
+  role?: "checkbox" | "radio";
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={role ? !!on : undefined}
+      onClick={onClick}
+      className={`h-11 rounded-full px-5 font-label text-[14px] font-semibold transition-transform duration-200 hover:-translate-y-0.5 active:scale-x-[1.06] active:scale-y-[0.88] ${
+        on
+          ? "bg-[var(--chosen-bg)] text-[var(--chosen-fg)] [animation:squash-pop_460ms_var(--ease-out-soft)]"
+          : "sweep bg-[var(--quiet-bg)] text-[var(--quiet-fg)] [--sweep:var(--quiet-sweep)] [--sweep-fg:var(--quiet-sweep-fg)]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** "Other": a paragraph in the person's own words, and minutes where the question needs a number. */
+function OtherField({
+  label,
+  placeholder,
+  value,
+  onChange,
+  minutes,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  minutes?: { value: string; onChange: (v: string) => void };
+}) {
+  return (
+    <div className="rise-in flex flex-col gap-4 rounded-2xl bg-wash p-5">
+      {minutes && (
+        <Field label="About how many minutes a day?" className="max-w-[220px]">
+          <Input
+            inputMode="numeric"
+            value={minutes.value}
+            placeholder="25"
+            onChange={(e) => minutes.onChange(e.target.value.replace(/\D/g, "").slice(0, 3))}
+          />
+        </Field>
+      )}
+      <Field label={label}>
+        <textarea
+          className="ruled t-letter min-h-28 w-full resize-y border-0 bg-transparent text-ink placeholder:text-faint focus:outline-none"
+          placeholder={placeholder}
+          value={value}
+          maxLength={900}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </Field>
+    </div>
+  );
+}
+
+/** Type an intention and press Enter or "Add". */
+function IntentionInput({ disabled, onAdd }: { disabled: boolean; onAdd: (text: string) => void }) {
+  const [text, setText] = useState("");
+  function add() {
+    if (!text.trim()) return;
+    onAdd(text);
+    setText("");
+  }
+  return (
+    <div className="flex items-end gap-3">
+      <Field label="What would you like to focus on?" className="min-w-0 flex-1">
+        <Input
+          personal
+          value={text}
+          maxLength={300}
+          disabled={disabled}
+          placeholder="Add an intention..."
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+        />
+      </Field>
+      <Button variant="secondary" disabled={disabled || !text.trim()} onClick={add}>
+        Add
       </Button>
+    </div>
+  );
+}
+
+const GOAL_MINUTES = [10, 15, 20, 30, 40, 60, 90];
+const BACKUP_MINUTES = [1, 3, 5, 10, 15, 30];
+
+/**
+ * One intention's plan: the original plan above, the smaller alternative
+ * below it, joined by a line so they read as a pair. Minutes and the time
+ * of day are filled in for you and tucked under "Change".
+ */
+function PlanDraft({ draft: d, onChange }: { draft: Draft; onChange: (patch: Partial<Draft>) => void }) {
+  const [details, setDetails] = useState(false);
+  const gm = Number(d.goal_minutes);
+  const bm = Number(d.backup_minutes);
+  const tooLong = d.goal_minutes !== "" && bm > gm;
+  const idea = !d.goal.trim() || !d.backup.trim() ? ideaForGoal(d.goal || d.intention) : null;
+
+  return (
+    <div className="flex flex-col gap-5 rounded-[24px] bg-wash p-5 md:p-7">
+      <p className="t-title">{d.intention}</p>
+
+      <div className="relative flex flex-col gap-6 border-l-2 border-rule pl-5">
+        <Field label="Original plan">
+          <Input
+            personal
+            value={d.goal}
+            maxLength={200}
+            placeholder="What would you like to do?"
+            onChange={(e) => onChange({ goal: e.target.value })}
+          />
+        </Field>
+        <Field label="Backup plan">
+          <Input
+            personal
+            value={d.backup}
+            maxLength={200}
+            placeholder="What's a smaller alternative?"
+            onChange={(e) => onChange({ backup: e.target.value })}
+          />
+        </Field>
+      </div>
+
+      {idea && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-wash p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-0.5">
+            <span className="t-meta text-muted-foreground">Idea</span>
+            <span className="t-ui font-medium">
+              {d.goal.trim() ? "" : `${idea.goal}, or on a hard day: `}
+              {idea.backup}
+            </span>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              onChange({
+                ...(d.goal.trim() ? {} : { goal: idea.goal, goal_minutes: String(idea.goal_minutes), slot: idea.slot }),
+                ...(d.backup.trim() ? {} : { backup: idea.backup, backup_minutes: String(idea.backup_minutes) }),
+              })
+            }
+          >
+            Use it
+          </Button>
+        </div>
+      )}
+
+      {!details ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="t-ui text-muted-foreground">
+            {SLOT_LABELS[d.slot]} · {gm || "?"} min · backup {bm || "?"} min
+          </span>
+          <Button variant="link" size="sm" onClick={() => setDetails(true)}>
+            Change
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <ChoiceGroup
+            label="Minutes for the plan"
+            options={GOAL_MINUTES.map((m) => ({ value: m, label: `${m} min` }))}
+            value={GOAL_MINUTES.includes(gm) ? gm : null}
+            onChange={(m) => onChange({ goal_minutes: String(m) })}
+          />
+          <ChoiceGroup
+            label="Minutes for the backup"
+            options={BACKUP_MINUTES.map((m) => ({ value: m, label: `${m} min` }))}
+            value={BACKUP_MINUTES.includes(bm) ? bm : null}
+            onChange={(m) => onChange({ backup_minutes: String(m) })}
+          />
+          <Field label="When in the day" className="sm:max-w-xs">
+            <Select value={d.slot} onChange={(e) => onChange({ slot: e.target.value as Draft["slot"] })}>
+              {SLOTS.map((s) => (
+                <option key={s} value={s}>
+                  {SLOT_LABELS[s]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button variant="link" size="sm" className="self-start" onClick={() => setDetails(false)}>
+            Done
+          </Button>
+        </div>
+      )}
+      {tooLong && <ErrorText>The backup should take less time than the plan.</ErrorText>}
+    </div>
+  );
+}
+
+/** The end of Prepare: the sealed envelope on the layered blocks, and the way on. */
+export function Complete({ phase, intentions }: { phase: ArcPhase; intentions: string[] }) {
+  return (
+    <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+      <Toast>Your letter is sealed.</Toast>
+      <div className="rise-in flex flex-col items-start gap-6">
+        <p className="t-meta text-muted-foreground">{phase === "before" ? "Ready before Ramadan" : "Prepared"}</p>
+        <h1 className="t-display">Your Ramadan has a starting point.</h1>
+        <ul className="flex flex-col gap-2">
+          {intentions.map((t, i) => (
+            <li key={t} className="flex items-baseline gap-3">
+              <span className="wordmark text-[28px] leading-none" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span className="t-title">{t}</span>
+            </li>
+          ))}
+        </ul>
+        <ButtonLink href="/plan" variant="primary" size="lg" arrow className="mt-2">
+          See my plan
+        </ButtonLink>
+      </div>
+      <div className="flex flex-col items-center gap-4">
+        <Envelope className="max-w-[360px]" />
+        <p className="t-meta text-muted-foreground">Opens in week two.</p>
+      </div>
     </div>
   );
 }

@@ -4,9 +4,9 @@ export const alt = "Write to a stranger this Ramadan. One anonymous letter for s
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const PAPER = "#FDF0D5";
-const INK = "#003049";
-const SEAL = "#841400";
+const PAPER = "#D8D5B0";
+const INK = "#03060F";
+const SEAL = "#390000";
 
 /** The share card for /write: paper, ink, and the one wax seal. */
 export default function Image() {

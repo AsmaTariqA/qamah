@@ -7,7 +7,6 @@ import { getAdjustments, getCheckins, getCommitments, getReflection } from "@/li
 import { canReflect } from "@/lib/ramadan-day";
 import { getSession } from "@/lib/supabase/server";
 import { ButtonLink } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/layout";
 import { AppShell, NoSession, PublicShell, ShellLoading } from "@/components/app/shell";
 import { ReflectFlow, type ReviewItem } from "./reflect-flow";
 
@@ -35,16 +34,14 @@ async function ReflectContent() {
   if (!canReflect(arc)) {
     return (
       <AppShell arc={arc}>
-        <PageHeader
-          meta="Reflect"
-          title="This opens at the end of Ramadan."
-          description={<p>On the last days of the month you&apos;ll look back, then plan what to carry on.</p>}
-          actions={
-            <ButtonLink href="/today" variant="secondary">
-              Back to today
-            </ButtonLink>
-          }
-        />
+        <header className="flex max-w-3xl flex-col items-start gap-4">
+          <p className="t-meta text-muted-foreground">Reflect</p>
+          <h1 className="t-display">What did this Ramadan leave with you?</h1>
+          <p className="t-body text-muted-foreground">Opens in the last days of Ramadan.</p>
+          <ButtonLink href="/today" variant="secondary" arrow>
+            Back to today
+          </ButtonLink>
+        </header>
       </AppShell>
     );
   }

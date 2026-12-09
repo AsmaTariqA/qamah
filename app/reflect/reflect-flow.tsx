@@ -6,9 +6,10 @@ import { MAX_AFTER } from "@/lib/continuity";
 import type { ArcPhase } from "@/lib/ramadan-day";
 import type { Reflection } from "@/lib/types";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, ErrorText, PageHeader, Stat, sectionNumber } from "@/components/ui/layout";
-import { ChoiceGroup, Field, Textarea, Toggle } from "@/components/ui/form";
-import { Stepper } from "@/components/app/stepper";
+import { ErrorText } from "@/components/ui/layout";
+import { ChoiceGroup } from "@/components/ui/form";
+import { Orbit } from "@/components/ui/orbit";
+import { Toast } from "@/components/ui/toast";
 import { saveContinuation, saveReflection } from "./actions";
 
 export type ReviewItem = {
@@ -20,15 +21,20 @@ export type ReviewItem = {
   adjustments: string[];
 };
 
-type Stage =
-  | { kind: "review"; index: number }
-  | { kind: "learned" }
-  | { kind: "remember" }
-  | { kind: "plan" }
-  | { kind: "done" };
+type Stage = "reflect" | "carry" | "done";
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: d, label: String(d) }));
 
+/**
+ * The end of the journey in two movements on one screen. First, four
+ * questions about the month (what mattered, what surprised you, what was
+ * difficult, what to remember), saved together. Then, without leaving,
+ * "What will you carry forward?": choose up to three intentions for
+ * Shawwal and the ordinary days after it.
+ *
+ * Storage is unchanged: "mattered" and "difficult" are the per-goal
+ * `meaningful` and `unrealistic` lists, "surprised" is `learned`.
+ */
 export function ReflectFlow({
   items,
   initial,
@@ -40,29 +46,19 @@ export function ReflectFlow({
   existingPlan: { goal: string; daysPerWeek: number }[];
   phase: ArcPhase;
 }) {
-  const [stage, setStage] = useState<Stage>(existingPlan.length > 0 ? { kind: "done" } : { kind: "review", index: 0 });
+  const [stage, setStage] = useState<Stage>(existingPlan.length > 0 ? "done" : "reflect");
   const [meaningful, setMeaningful] = useState<string[]>(initial?.meaningful ?? []);
   const [unrealistic, setUnrealistic] = useState<string[]>(initial?.unrealistic ?? []);
   const [learned, setLearned] = useState(initial?.learned ?? "");
   const [remember, setRemember] = useState(initial?.remember ?? "");
   const [suggestions, setSuggestions] = useState<ContinuationSuggestion[]>([]);
   const [plan, setPlan] = useState(existingPlan);
+  const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const steps = [...items.map((_, i) => `Goal ${sectionNumber(i + 1)}`), "What you learned", "What to keep", "What comes next"];
-  const current =
-    stage.kind === "review"
-      ? stage.index
-      : stage.kind === "learned"
-        ? items.length
-        : stage.kind === "remember"
-          ? items.length + 1
-          : items.length + 2;
-
-  function toggle(list: string[], set: (v: string[]) => void, id: string, on: boolean) {
-    set(on ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id));
-  }
+  const flip = (list: string[], set: (v: string[]) => void, id: string) =>
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
   function submitReflection() {
     setError(null);
@@ -70,7 +66,9 @@ export function ReflectFlow({
       const result = await saveReflection({ meaningful, unrealistic, learned, remember });
       if (result.ok) {
         setSuggestions(result.suggestions);
-        setStage({ kind: "plan" });
+        setToast({ n: (toast?.n ?? 0) + 1, text: "Your reflection is saved." });
+        setStage("carry");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } else setError(result.error);
     });
   }
@@ -84,252 +82,239 @@ export function ReflectFlow({
       );
       if (result.ok) {
         setPlan(chosen.map((s) => ({ goal: s.version === "goal" ? s.goal : s.backup, daysPerWeek: s.daysPerWeek })));
-        setStage({ kind: "done" });
+        setToast({ n: (toast?.n ?? 0) + 1, text: "Your plan is updated." });
+        setStage("done");
       } else setError(result.error);
     });
   }
 
-  if (stage.kind === "done") {
+  const toastEl = toast && <Toast key={toast.n}>{toast.text}</Toast>;
+
+  if (stage === "done") {
     return (
       <>
-        <PageHeader
-          meta="After Ramadan"
-          title="Ramadan was the practice. This is the rest of the year."
-          description={<p>Check in on Today whenever you can. There&apos;s no run to protect, just days you come back.</p>}
-          actions={
-            <>
-              <ButtonLink href="/today" variant="primary" arrow>
-                {phase === "after" ? "Go to today" : "Done for now"}
-              </ButtonLink>
-              <Button variant="ghost" onClick={() => setStage({ kind: "review", index: 0 })}>
-                Reflect again
-              </Button>
-            </>
-          }
-        />
-        <div className="grid gap-4 md:grid-cols-3">
+        {toastEl}
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+          <header className="flex flex-col gap-4 lg:col-span-7">
+            <p className="t-meta text-muted-foreground">After Ramadan</p>
+            <h1 className="t-display">Carry something forward.</h1>
+          </header>
+          <div className="flex justify-start lg:col-span-5 lg:justify-end">
+            <Orbit motif="return" plate="maroon" size={220} />
+          </div>
+        </div>
+        <ol className="grid gap-4 md:grid-cols-3">
           {plan.map((p, i) => (
-            <Card key={i} className="flex flex-col gap-3">
-              <span className="t-meta text-muted-foreground">
-                {sectionNumber(i + 1)} · {p.daysPerWeek} {p.daysPerWeek === 1 ? "day" : "days"} a week
+            <li key={i} className="rise-in on-surface flex flex-col justify-between gap-8 rounded-[24px] bg-parchment p-6 text-night">
+              <span className="flex items-baseline gap-2">
+                <span className="t-figure text-[48px]">{p.daysPerWeek}</span>
+                <span className="t-meta text-muted-foreground">{p.daysPerWeek === 1 ? "day" : "days"} a week</span>
               </span>
               <span className="t-title">{p.goal}</span>
-            </Card>
+            </li>
           ))}
-        </div>
-        {phase === "after" && (
-          <ButtonLink href="/shawwal" variant="link" arrow className="self-start">
-            Six fasts of Shawwal
+        </ol>
+        <div className="flex flex-wrap items-center gap-4">
+          <ButtonLink href={phase === "after" ? "/today" : "/plan"} variant="primary" arrow>
+            {phase === "after" ? "Go to today" : "See my plan"}
           </ButtonLink>
-        )}
+          {phase === "after" && (
+            <ButtonLink href="/shawwal" variant="link" arrow>
+              Six fasts of Shawwal
+            </ButtonLink>
+          )}
+          <Button variant="ghost" onClick={() => setStage("reflect")}>
+            Reflect again
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  if (stage === "carry") {
+    const included = suggestions.filter((s) => s.include).length;
+    return (
+      <>
+        {toastEl}
+        <header className="flex max-w-3xl flex-col gap-3">
+          <p className="t-meta text-muted-foreground">Shawwal</p>
+          <h1 className="t-display">What will you carry forward?</h1>
+        </header>
+
+        <ol className="q-focus grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {suggestions.map((s, i) => {
+            const update = (patch: Partial<ContinuationSuggestion>) =>
+              setSuggestions((current) => current.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+            const locked = !s.include && included >= MAX_AFTER;
+            return (
+              <li
+                key={s.sourceId}
+                className={`q-focus-item flex flex-col gap-6 rounded-[28px] p-6 md:p-7 ${
+                  s.include ? "on-maroon bg-maroon text-parchment" : "on-surface bg-parchment text-night"
+                }`}
+              >
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={s.include}
+                  disabled={locked}
+                  onClick={() => update({ include: !s.include })}
+                  className="flex flex-col gap-2 text-left disabled:opacity-50"
+                >
+                  <span className="t-meta text-muted-foreground">{s.include ? "Keeping" : "Tap to keep"}</span>
+                  <span className="t-heading">{s.version === "goal" ? s.goal : s.backup}</span>
+                  <span className="t-ui text-muted-foreground">{s.why}</span>
+                </button>
+                {s.include && (
+                  <div className="flex flex-col gap-5">
+                    <ChoiceGroup
+                      label="Which version"
+                      value={s.version}
+                      onChange={(v) => update({ version: v })}
+                      options={[
+                        { value: "goal" as const, label: `The plan, ${s.goalMinutes} min` },
+                        { value: "backup" as const, label: `The backup, ${s.backupMinutes} min` },
+                      ]}
+                    />
+                    <ChoiceGroup label="Days a week" value={s.daysPerWeek} onChange={(d) => update({ daysPerWeek: d })} options={DAYS} />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {error && <ErrorText>{error}</ErrorText>}
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="primary" disabled={pending || included === 0} onClick={submitPlan} arrow={!pending}>
+            {pending ? "Saving…" : "Create my Shawwal plan"}
+          </Button>
+          <span className="t-ui text-muted-foreground">
+            {included} of {MAX_AFTER}
+          </span>
+          <Button variant="ghost" disabled={pending} onClick={() => setStage("reflect")}>
+            Back
+          </Button>
+        </div>
       </>
     );
   }
 
   return (
     <>
-      <PageHeader size="heading" meta="Reflect" title="Look back before you plan ahead." />
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-        <Stepper steps={steps} current={current} />
+      <div className="grid gap-8 lg:grid-cols-12">
+        <header className="flex flex-col gap-6 lg:sticky lg:top-12 lg:col-span-5 lg:self-start">
+          <p className="t-meta text-muted-foreground">Reflect</p>
+          <h1 className="t-display">What did this Ramadan leave with you?</h1>
+          <Orbit motif="intention" plate="maroon" size={240} className="hidden lg:block" />
+        </header>
 
-        {stage.kind === "review" &&
-          (() => {
-            const item = items[stage.index];
-            const s = item.stats;
-            const last = stage.index === items.length - 1;
-            return (
-              <Panel>
-                <Intro meta={`Goal ${sectionNumber(stage.index + 1)}`} title={item.goal}>
-                  {item.intention && <>You wrote: {item.intention}</>}
-                </Intro>
-                {s.marked === 0 ? (
-                  <p className="t-body text-muted-foreground">You didn&apos;t check in on this one.</p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-6 rounded-[var(--radius-panel)] border border-rule p-5 sm:grid-cols-4">
-                    <Stat label="Done" value={s.completed} />
-                    <Stat label="Partly" value={s.partial} />
-                    <Stat label="Backup" value={s.backup} />
-                    <Stat label="Needs adjusting" value={s.adjust} />
-                  </div>
-                )}
-                {item.adjustments.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    <span className="t-ui font-medium">Changes you made</span>
-                    <ul className="t-ui flex flex-col gap-1 text-muted-foreground">
-                      {item.adjustments.map((a, i) => (
-                        <li key={i}>{a}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <div className="flex flex-col gap-2">
-                  <span className="t-ui font-medium">Looking back on it</span>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Toggle
-                      checked={meaningful.includes(item.id)}
-                      onChange={(on) => toggle(meaningful, setMeaningful, item.id, on)}
-                    >
-                      It mattered to me
-                    </Toggle>
-                    <Toggle
-                      checked={unrealistic.includes(item.id)}
-                      onChange={(on) => toggle(unrealistic, setUnrealistic, item.id, on)}
-                    >
-                      It was more than I could carry
-                    </Toggle>
-                  </div>
-                </div>
-                <Footer>
-                  <Button
-                    variant="primary"
-                    arrow
-                    onClick={() => setStage(last ? { kind: "learned" } : { kind: "review", index: stage.index + 1 })}
-                  >
-                    Next
-                  </Button>
-                  {stage.index > 0 && (
-                    <Button variant="ghost" onClick={() => setStage({ kind: "review", index: stage.index - 1 })}>
-                      Back
-                    </Button>
-                  )}
-                </Footer>
-              </Panel>
-            );
-          })()}
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <Question n={1} title="What mattered most?">
+            <GoalPicks items={items} chosen={meaningful} onFlip={(id) => flip(meaningful, setMeaningful, id)} />
+          </Question>
+          <Question n={2} title="What surprised you?">
+            <Writing value={learned} onChange={setLearned} label="What surprised you" />
+          </Question>
+          <Question n={3} title="What was difficult?">
+            <GoalPicks items={items} chosen={unrealistic} onFlip={(id) => flip(unrealistic, setUnrealistic, id)} />
+          </Question>
+          <Question n={4} title="What do you want to remember?" tone="maroon">
+            <Writing value={remember} onChange={setRemember} label="What you want to remember" letter />
+          </Question>
 
-        {(stage.kind === "learned" || stage.kind === "remember") &&
-          (() => {
-            const learnedStage = stage.kind === "learned";
-            return (
-              <Panel>
-                <Intro
-                  title={learnedStage ? "What did this month teach you about yourself?" : "What do you want to remember?"}
-                >
-                  {learnedStage
-                    ? "About your time, your energy, what helped, what didn't."
-                    : "Write it to the version of you who'll need it in a few months."}
-                </Intro>
-                <Field label="In your own words">
-                  <Textarea
-                    key={stage.kind}
-                    personal
-                    autoFocus
-                    className="min-h-48"
-                    value={learnedStage ? learned : remember}
-                    maxLength={2000}
-                    onChange={(e) => (learnedStage ? setLearned(e.target.value) : setRemember(e.target.value))}
-                  />
-                </Field>
-                {error && <ErrorText>{error}</ErrorText>}
-                <Footer>
-                  {learnedStage ? (
-                    <Button variant="primary" arrow onClick={() => setStage({ kind: "remember" })}>
-                      Next
-                    </Button>
-                  ) : (
-                    <Button variant="primary" disabled={pending} onClick={submitReflection}>
-                      {pending ? "Saving…" : "Plan what comes next"}
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    disabled={pending}
-                    onClick={() =>
-                      setStage(learnedStage ? { kind: "review", index: items.length - 1 } : { kind: "learned" })
-                    }
-                  >
-                    Back
-                  </Button>
-                </Footer>
-              </Panel>
-            );
-          })()}
-
-        {stage.kind === "plan" &&
-          (() => {
-            const included = suggestions.filter((s) => s.include).length;
-            return (
-              <Panel>
-                <Intro title="A few habits for ordinary days.">
-                  Built from your month and your answers. Keep up to {MAX_AFTER}. You can change any of it later.
-                </Intro>
-                <div className="flex flex-col gap-4">
-                  {suggestions.map((s, i) => {
-                    const update = (patch: Partial<ContinuationSuggestion>) =>
-                      setSuggestions((current) => current.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-                    return (
-                      <div
-                        key={s.sourceId}
-                        className={`flex flex-col gap-5 rounded-[var(--radius-panel)] border p-5 ${
-                          s.include ? "border-ink" : "border-rule"
-                        }`}
-                      >
-                        <Toggle
-                          checked={s.include}
-                          disabled={!s.include && included >= MAX_AFTER}
-                          onChange={(on) => update({ include: on })}
-                          description={s.why}
-                        >
-                          {s.version === "goal" ? s.goal : s.backup}
-                        </Toggle>
-                        {s.include && (
-                          <div className="grid gap-5 md:grid-cols-2">
-                            <ChoiceGroup
-                              label="Which version"
-                              value={s.version}
-                              onChange={(v) => update({ version: v })}
-                              options={[
-                                { value: "goal" as const, label: `The goal, ${s.goalMinutes} min` },
-                                { value: "backup" as const, label: `The backup, ${s.backupMinutes} min` },
-                              ]}
-                            />
-                            <ChoiceGroup
-                              label="Days a week"
-                              value={s.daysPerWeek}
-                              onChange={(d) => update({ daysPerWeek: d })}
-                              options={DAYS}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                {error && <ErrorText>{error}</ErrorText>}
-                <Footer>
-                  <Button variant="primary" disabled={pending || included === 0} onClick={submitPlan}>
-                    {pending ? "Saving…" : "Keep this plan"}
-                  </Button>
-                  <span className="t-ui text-muted-foreground">
-                    {included} of {MAX_AFTER} kept
-                  </span>
-                </Footer>
-              </Panel>
-            );
-          })()}
+          {error && <ErrorText>{error}</ErrorText>}
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <Button variant="primary" disabled={pending} onClick={submitReflection} arrow={!pending}>
+              {pending ? "Saving…" : "Save reflection"}
+            </Button>
+          </div>
+        </div>
       </div>
     </>
   );
 }
 
-function Panel({ children }: { children: ReactNode }) {
+/** One question: a large numeral, the question, and the answer beneath. */
+function Question({
+  n,
+  title,
+  tone = "parchment",
+  children,
+}: {
+  n: number;
+  title: string;
+  tone?: "parchment" | "maroon";
+  children: ReactNode;
+}) {
   return (
-    <Card padding="lg" className="flex max-w-3xl flex-col gap-8">
+    <section
+      className={`flex flex-col gap-6 rounded-[28px] p-6 md:p-8 ${
+        tone === "maroon" ? "on-maroon bg-maroon text-parchment" : "on-surface bg-parchment text-night"
+      }`}
+    >
+      <div className="flex items-end gap-4">
+        <span className="wordmark text-[56px] leading-none" aria-hidden="true">
+          {n}
+        </span>
+        <h2 className="t-heading pb-1">{title}</h2>
+      </div>
       {children}
-    </Card>
+    </section>
   );
 }
 
-function Intro({ meta, title, children }: { meta?: string; title: string; children?: ReactNode }) {
+/** The month's intentions as pills: tap the ones that answer the question. Each shows how its days went. */
+function GoalPicks({ items, chosen, onFlip }: { items: ReviewItem[]; chosen: string[]; onFlip: (id: string) => void }) {
   return (
-    <div className="flex flex-col gap-2">
-      {meta && <span className="t-meta text-muted-foreground">{meta}</span>}
-      <h2 className="t-heading">{title}</h2>
-      {children && <p className="t-body text-muted-foreground">{children}</p>}
-    </div>
+    <ul className="flex flex-col gap-2">
+      {items.map((item) => {
+        const on = chosen.includes(item.id);
+        const s = item.stats;
+        return (
+          <li key={item.id}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              onClick={() => onFlip(item.id)}
+              className={`flex w-full flex-col gap-1 rounded-2xl px-5 py-4 text-left transition-[background-color,transform] duration-200 hover:-translate-y-0.5 active:scale-y-[0.94] ${
+                on ? "bg-[var(--chosen-bg)] text-[var(--chosen-fg)] [animation:squash-pop_460ms_var(--ease-out-soft)]" : "bg-wash hover:bg-wash-strong"
+              }`}
+            >
+              <span className="t-title">{item.intention || item.goal}</span>
+              <span className={`t-meta ${on ? "" : "text-muted-foreground"}`}>
+                {s.marked === 0
+                  ? `${item.goal}. No check-ins.`
+                  : `${item.goal}. Did it ${s.completed}, part of it ${s.partial}, backup ${s.backup}, different ${s.adjust}`}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function Footer({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-6">{children}</div>;
+function Writing({
+  value,
+  onChange,
+  label,
+  letter = false,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  letter?: boolean;
+}) {
+  return (
+    <textarea
+      aria-label={label}
+      className={`ruled t-letter w-full resize-y border-0 bg-transparent text-ink placeholder:text-faint focus:outline-none ${letter ? "min-h-48" : "min-h-32"}`}
+      placeholder={letter ? "Dear future me..." : "In your own words"}
+      value={value}
+      maxLength={2000}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
 }

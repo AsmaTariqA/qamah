@@ -6,9 +6,7 @@ import { canOpenSelfLetter, canReceiveStrangerLetter } from "@/lib/ramadan-day";
 import { getSession } from "@/lib/supabase/server";
 import type { StrangerLetter } from "@/lib/types";
 import { AppShell, NoSession, PublicShell, ShellLoading } from "@/components/app/shell";
-import { SelfLetterCard, StrangerLetterCard, WriteStrangerLetter } from "@/components/app/letters";
-import { PageHeader, SectionTitle } from "@/components/ui/layout";
-import { ButtonLink } from "@/components/ui/button";
+import { LettersBoard, LettersHeader } from "./letters-board";
 
 export const metadata: Metadata = { title: "Letters" };
 
@@ -42,35 +40,18 @@ async function LettersContent() {
     const { data } = await supabase.rpc("receive_stranger_letter");
     stranger = ((data ?? []) as StrangerLetter[])[0] ?? null;
   }
-  const canOpen = canOpenSelfLetter(arc, checkins, rest);
 
   return (
     <AppShell arc={arc}>
-      <PageHeader
-        meta="Letters"
-        title="Words for the hard days."
-        description={<p>The letter you wrote yourself, and one from someone you&apos;ll never meet. No names, ever.</p>}
+      <LettersHeader />
+      <LettersBoard
+        self={{
+          exists: !!letter,
+          canOpen: canOpenSelfLetter(arc, checkins, rest),
+          body: letter?.opened_at ? letter.body : null,
+        }}
+        stranger={{ initial: stranger, delivered, canReceive: canReceiveStrangerLetter(arc) }}
       />
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section className="flex flex-col gap-4">
-          <SectionTitle meta="01">To you, from you</SectionTitle>
-          {letter ? (
-            <SelfLetterCard canOpen={canOpen} initialBody={letter.opened_at ? letter.body : null} primary={canOpen && !letter.opened_at} />
-          ) : (
-            <div className="flex flex-col items-start gap-3">
-              <p className="t-body text-muted-foreground">You haven&apos;t written one yet. It&apos;s part of preparing.</p>
-              <ButtonLink href="/prepare" variant="secondary" arrow>
-                Prepare
-              </ButtonLink>
-            </div>
-          )}
-        </section>
-        <section className="flex flex-col gap-4">
-          <SectionTitle meta="02">From a stranger, and to one</SectionTitle>
-          <StrangerLetterCard initial={stranger} delivered={delivered} canReceive={canReceiveStrangerLetter(arc)} />
-          <WriteStrangerLetter />
-        </section>
-      </div>
     </AppShell>
   );
 }

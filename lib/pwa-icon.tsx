@@ -1,50 +1,27 @@
 import { ImageResponse } from "next/og";
 
-const PAPER = "#FDF0D5";
-const SEAL = "#841400";
+const NIGHT = "#03060F";
+const PARCH = "#D8D5B0";
 
 /**
- * Qamah's app icon: the wax seal on paper. `safe` shrinks the seal into the
- * centre 80% so Android's maskable crop never cuts it.
+ * Qamah's app icon: the geometric ring Q in parchment on a night tile.
+ * `safe` shrinks the Q into the centre so Android's maskable crop never cuts it.
+ * Same drawing as app/icon.svg and the logo files.
  */
-export function sealIcon(size: number, safe = false): ImageResponse {
-  const seal = Math.round(size * (safe ? 0.5 : 0.64));
-  const ring = Math.round(seal * 0.7);
-  const stroke = Math.max(2, Math.round(size * 0.012));
+export function qIcon(size: number, safe = false): ImageResponse {
+  const scale = safe ? 0.62 : 0.78;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    `<rect width="100" height="100" fill="${NIGHT}"/>` +
+    `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">` +
+    `<g fill="none" stroke="${PARCH}" stroke-width="10">` +
+    `<circle cx="48" cy="47" r="31"/><path d="M61 61 L82 84"/>` +
+    `</g></g></svg>`;
+  const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: PAPER,
-        }}
-      >
-        <div
-          style={{
-            width: seal,
-            height: seal,
-            borderRadius: 9999,
-            background: SEAL,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              width: ring,
-              height: ring,
-              borderRadius: 9999,
-              border: `${stroke}px solid rgba(253, 240, 213, 0.45)`,
-              display: "flex",
-            }}
-          />
-        </div>
-      </div>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} width={size} height={size} alt="" />
     ),
     { width: size, height: size },
   );

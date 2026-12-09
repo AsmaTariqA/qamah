@@ -19,14 +19,14 @@ export async function toggleFast(
     const { error } = await supabase
       .from("shawwal_fasts")
       .upsert({ user_id: userId, fast_number: fastNumber, fasted_on: arc.date }, { onConflict: "user_id,fast_number" });
-    if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    if (error) return { ok: false, error: "Couldn't save this. Try again." };
   } else {
     const { error } = await supabase
       .from("shawwal_fasts")
       .delete()
       .eq("user_id", userId)
       .eq("fast_number", fastNumber);
-    if (error) return { ok: false, error: "Couldn't save that. Try again." };
+    if (error) return { ok: false, error: "Couldn't save this. Try again." };
   }
   return { ok: true };
 }

@@ -2,73 +2,151 @@
 
 /*
  * Qamah tokens. See DESIGN.md.
- * Three colours: paper, ink and seal. Everything else is ink at a fixed opacity.
- * shadcn/ui reads its own token names (background, primary, muted…); they are
- * mapped onto the same three colours below, so its components need no restyling.
+ * Three colours, used flat: night #03060f (the page), parchment #d8d5b0
+ * (the words on the page, and every surface block) and maroon #390000
+ * (primary actions, chosen options, the seal).
+ *
+ * Text colours are variables, so a parchment surface (`bg-surface` or
+ * `.on-surface`) flips everything inside it to night words without any
+ * screen changing its classes. Token names are kept from the light theme:
+ * `paper` is the page, `ink` is the words, `surface` is a parchment block.
  */
 @theme inline {
   /* Qamah palette */
   --color-paper: var(--paper);
-  --color-surface: #fff8ea;
-  --color-ink: #003049;
-  --color-ink-soft: #0b3d57;
-  --color-seal: #841400;
-  --color-seal-deep: #6c1000;
-  --color-faint: rgb(0 48 73 / 0.45);
-  --color-rule: rgb(0 48 73 / 0.14);
-  --color-wash: rgb(0 48 73 / 0.04);
-  --color-wash-strong: rgb(0 48 73 / 0.08);
+  --color-surface: #d8d5b0;
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink);
+  --color-seal: #390000;
+  --color-seal-deep: #03060f;
+  --color-night: #03060f;
+  --color-parchment: #d8d5b0;
+  --color-maroon: #390000;
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-wash: var(--wash);
+  --color-wash-strong: var(--wash-strong);
 
   /* shadcn/ui tokens, mapped onto the palette */
   --color-background: var(--paper);
-  --color-foreground: #003049;
-  --color-card: #fff8ea;
-  --color-card-foreground: #003049;
-  --color-popover: #fff8ea;
-  --color-popover-foreground: #003049;
-  --color-primary: #003049;
-  --color-primary-foreground: #fdf0d5;
-  --color-secondary: rgb(0 48 73 / 0.08);
-  --color-secondary-foreground: #003049;
-  --color-muted: rgb(0 48 73 / 0.06);
-  --color-muted-foreground: rgb(0 48 73 / 0.7);
-  --color-accent: rgb(0 48 73 / 0.08);
-  --color-accent-foreground: #003049;
-  --color-destructive: #841400;
-  --color-border: rgb(0 48 73 / 0.14);
-  --color-input: rgb(0 48 73 / 0.24);
-  --color-ring: #003049;
+  --color-foreground: var(--ink);
+  --color-card: #d8d5b0;
+  --color-card-foreground: #03060f;
+  --color-popover: #d8d5b0;
+  --color-popover-foreground: #03060f;
+  --color-primary: #390000;
+  --color-primary-foreground: #d8d5b0;
+  --color-secondary: var(--quiet-bg);
+  --color-secondary-foreground: var(--quiet-fg);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--ink);
+  --color-accent: var(--wash-strong);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--ink);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ink);
 
-  /* Type: DM Sans carries the words, Poppins the small functional type and figures. */
+  /* Type: DM Sans everywhere, one family. Headings use it at a medium weight. */
+  --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-poppins), var(--font-dm-sans), ui-sans-serif, sans-serif;
+  --font-label: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* The wordmark uses DM Sans too. */
+  --font-wordmark: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
 
-  /* Radii follow hierarchy: controls are pills, cards 22px, inner panels 14px. */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 22px;
-  --radius-2xl: 28px;
+  /* Soft corners: controls 12px, cards 24px, panels 28px. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
 
-  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Motion. Slow in, slow out for travel; a spring for feedback. */
+  --ease-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.8, 0.5, 1);
 }
 
-/* The paper shifts slightly with the arc. data-arc is set on <html>. */
+/* On the night page: parchment words. */
 :root {
-  --paper: #fdf0d5;
-  --radius: 14px;
-  --radius-control: 9999px;
-  --radius-panel: 14px;
-  --radius-card: 22px;
+  --paper: #03060f;
+  --radius: 12px;
+  --radius-control: 12px;
+  --radius-panel: 20px;
+  --radius-card: 24px;
+
+  --ink: #d8d5b0;
+  --faint: rgb(216 213 176 / 0.6);
+  --rule: rgb(216 213 176 / 0.22);
+  --wash: rgb(216 213 176 / 0.06);
+  --wash-strong: rgb(216 213 176 / 0.12);
+  --border: rgb(216 213 176 / 0.3);
+  --input: rgb(216 213 176 / 0.4);
+
+  /* Primary: maroon. Secondary: parchment. Each sweeps to the other colour on hover. */
+  --action-bg: #390000;
+  --action-fg: #d8d5b0;
+  --action-sweep: #d8d5b0;
+  --action-sweep-fg: #03060f;
+  --quiet-bg: #d8d5b0;
+  --quiet-fg: #03060f;
+  --quiet-sweep: #390000;
+  --quiet-sweep-fg: #d8d5b0;
+
+  /* The chosen option and the current step. */
+  --chosen-bg: #390000;
+  --chosen-fg: #d8d5b0;
 }
-:root[data-arc="ramadan"] {
-  --paper: #fbedd2;
+
+/* On a parchment surface: night words, night secondary actions. */
+.bg-surface,
+.on-surface {
+  --ink: #03060f;
+  --faint: rgb(3 6 15 / 0.6);
+  --rule: rgb(3 6 15 / 0.22);
+  --wash: rgb(3 6 15 / 0.06);
+  --wash-strong: rgb(3 6 15 / 0.1);
+  --border: rgb(3 6 15 / 0.3);
+  --input: rgb(3 6 15 / 0.4);
+
+  --action-bg: #390000;
+  --action-fg: #d8d5b0;
+  --action-sweep: #03060f;
+  --action-sweep-fg: #d8d5b0;
+  --quiet-bg: #03060f;
+  --quiet-fg: #d8d5b0;
+  --quiet-sweep: #390000;
+  --quiet-sweep-fg: #d8d5b0;
+  --chosen-bg: #390000;
+  --chosen-fg: #d8d5b0;
+  color: var(--ink);
 }
-:root[data-arc="last-ten"] {
-  --paper: #f8e8cc;
-}
-:root[data-arc="after"] {
-  --paper: #fcf0da;
+
+/*
+ * On a maroon block (the Reflect panel): parchment words, and the primary
+ * action and chosen option turn parchment so they still stand out.
+ */
+.bg-maroon.on-maroon,
+.on-maroon {
+  --ink: #d8d5b0;
+  --faint: rgb(216 213 176 / 0.6);
+  --rule: rgb(216 213 176 / 0.22);
+  --wash: rgb(3 6 15 / 0.22);
+  --wash-strong: rgb(3 6 15 / 0.4);
+  --border: rgb(216 213 176 / 0.3);
+  --input: rgb(216 213 176 / 0.4);
+
+  --action-bg: #d8d5b0;
+  --action-fg: #390000;
+  --action-sweep: #03060f;
+  --action-sweep-fg: #d8d5b0;
+  --quiet-bg: #03060f;
+  --quiet-fg: #d8d5b0;
+  --quiet-sweep: #d8d5b0;
+  --quiet-sweep-fg: #03060f;
+  --chosen-bg: #d8d5b0;
+  --chosen-fg: #390000;
+  color: var(--ink);
 }
 
 @layer base {
@@ -78,164 +156,283 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
-    transition: background-color 400ms var(--ease-out-soft);
   }
   body {
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.6;
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
   }
 }
 
+/* A paper-fibre grain over the whole page. The only texture. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.1;
+  mix-blend-mode: soft-light;
+  background-image: url("/grain.svg");
+  background-size: 240px 240px;
+}
+
 /* ---------- Type scale ----------
- * DM Sans for anything you read; Poppins for anything you scan
- * (labels, numbers, buttons, navigation). Contrast comes from size and
- * from the change of face, not from colour.
+ * DM Sans at a medium weight for headings and figures, sized to feel calm
+ * rather than loud. DM Sans for reading and for controls. Sentence case.
  */
 
 .t-display {
-  font-family: var(--font-sans);
-  font-size: 38px;
-  line-height: 1.04;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 @media (min-width: 768px) {
   .t-display {
-    font-size: 52px;
+    font-size: 40px;
   }
 }
 @media (min-width: 1280px) {
   .t-display {
-    font-size: 64px;
+    font-size: 46px;
   }
 }
 .t-heading {
-  font-family: var(--font-sans);
-  font-size: 28px;
-  line-height: 1.12;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 500;
   text-wrap: balance;
 }
 @media (min-width: 768px) {
   .t-heading {
-    font-size: 36px;
+    font-size: 28px;
   }
 }
 .t-title {
-  font-family: var(--font-sans);
-  font-size: 20px;
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 500;
 }
 @media (min-width: 768px) {
   .t-title {
-    font-size: 22px;
+    font-size: 19px;
   }
 }
-/* Letters: DM Sans italic, light, roomy. The only italic in the app. */
+/* Letters: DM Sans, upright, roomy. */
 .t-letter {
   font-family: var(--font-sans);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1.75;
-  font-weight: 300;
+  font-size: 18px;
+  line-height: 1.7;
+  font-weight: 400;
 }
 @media (min-width: 768px) {
   .t-letter {
-    font-size: 21px;
+    font-size: 19px;
   }
 }
 .t-body {
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: 17px;
+  line-height: 1.6;
 }
 .t-ui {
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.5;
 }
-/* Poppins, sentence case, never tracked-out capitals. */
 .t-meta {
   font-family: var(--font-label);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.4;
   font-weight: 500;
-  letter-spacing: 0.005em;
 }
-/* Figures: day counts, minutes, stats. */
 .t-figure {
-  font-family: var(--font-label);
+  font-family: var(--font-display);
   font-weight: 500;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 
-/* ---------- Letters: a deckled edge ---------- */
+/* ---------- Letters ---------- */
 
 .deckle {
   -webkit-mask: url("/deckle.svg") center / 100% 100% no-repeat;
   mask: url("/deckle.svg") center / 100% 100% no-repeat;
 }
 
-/* Faint ruled lines for writing a letter. */
 .ruled {
-  background-image: linear-gradient(to bottom, transparent calc(1.75em - 1px), rgb(0 48 73 / 0.1) calc(1.75em - 1px));
-  background-size: 100% 1.75em;
+  background-image: linear-gradient(to bottom, transparent calc(1.65em - 1px), var(--rule) calc(1.65em - 1px));
+  background-size: 100% 1.65em;
   background-attachment: local;
 }
 
-/* The one soft shadow in the app: under the sealed envelope. */
+/* Flat: no shadow anywhere. Kept as a hook for the envelope. */
 .envelope-shadow {
-  filter: drop-shadow(0 22px 28px rgb(0 48 73 / 0.18));
+  filter: none;
 }
 
-/* ---------- Check-in: a segmented pill ----------
- * Adapted from the uiverse.io "radio-inputs" pattern (MIT): a track holding
- * the options, the chosen one lifted onto a solid ink pill.
+/* ---------- Motion ----------
+ * Squash and stretch on press, anticipation before travel, follow
+ * through after it, and exaggerated feedback when something is chosen.
  */
+
+@keyframes squash-pop {
+  0% { transform: scale(1); }
+  20% { transform: scale(0.74, 1.2); }
+  50% { transform: scale(1.22, 0.82); }
+  75% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes ring-burst {
+  from { transform: scale(0.7); opacity: 1; }
+  to { transform: scale(1.9); opacity: 0; }
+}
+@keyframes bump {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-0.28em) scale(0.9, 1.12); }
+  60% { transform: translateY(0.05em) scale(1.1, 0.9); }
+}
+.bump {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: bump 550ms var(--ease-out-soft);
+}
+
+/* Words drop in along a curve and settle past their mark. */
+@keyframes drop-in {
+  0% { transform: translate(-0.4em, 0.9em) rotate(-7deg); }
+  55% { transform: translate(0.04em, -0.1em) rotate(1.5deg); }
+  78% { transform: translate(-0.01em, 0.03em) rotate(-0.4deg); }
+  100% { transform: none; }
+}
+.drop-in {
+  display: inline-block;
+  animation: drop-in 900ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* Arrows lean back, then spring forward and overshoot. */
+.arrow-spring {
+  display: inline-block;
+  transition: transform 350ms var(--ease-spring);
+}
+.group\/button:hover .arrow-spring {
+  transform: translateX(8px);
+}
+
+/* ---------- Hover: a colour sweep ----------
+ * A block of the other colour rises from the bottom edge (slow in, slow
+ * out) while the words change colour with it. Leaving reverses it.
+ * Set --sweep and --sweep-fg on the element; buttons do this per variant.
+ */
+.sweep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color 420ms var(--ease-out-soft),
+    transform 220ms var(--ease-out-soft);
+}
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sweep, currentColor);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 420ms var(--ease-out-soft);
+}
+.sweep:hover {
+  color: var(--sweep-fg, inherit);
+}
+.sweep:hover::before {
+  transform: scaleY(1);
+  transform-origin: 50% 100%;
+}
+
+/* Images and moons lift gently under the pointer. */
+.lift {
+  transition: transform 380ms var(--ease-out-soft);
+}
+.lift:hover {
+  transform: translateY(-4px);
+}
+
+/* Underline that draws itself on hover, for words used as links. */
+.draw-line {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  transition: background-size 320ms var(--ease-out-soft);
+}
+.draw-line:hover,
+.draw-line[aria-current="page"] {
+  background-size: 100% 2px;
+}
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  animation: marquee 38s linear infinite;
+}
+.marquee[data-reverse] {
+  animation-direction: reverse;
+  animation-duration: 44s;
+}
+
+/* ---------- Check-in: four square options ---------- */
 .segmented {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
-  padding: 4px;
-  border-radius: 9999px;
-  background: var(--color-wash-strong);
+  gap: 8px;
 }
 .segmented > button {
   position: relative;
-  height: 40px;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 48px;
   padding: 0 14px;
-  border-radius: 9999px;
+  border-radius: 12px;
   font-family: var(--font-label);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: rgb(0 48 73 / 0.72);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+  background: var(--quiet-bg);
+  color: var(--quiet-fg);
   transition:
-    background-color 180ms var(--ease-out-soft),
-    color 180ms var(--ease-out-soft),
-    box-shadow 180ms var(--ease-out-soft);
+    transform 220ms var(--ease-out-soft),
+    color 420ms var(--ease-out-soft);
+}
+.segmented > button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-maroon);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 420ms var(--ease-out-soft);
 }
 .segmented > button:hover {
-  color: var(--color-ink);
-  background: rgb(255 248 234 / 0.7);
+  transform: translateY(-3px);
+  color: var(--color-parchment);
+}
+.segmented > button:hover::before,
+.segmented > button[aria-pressed="true"]::before {
+  transform: scaleY(1);
+}
+.segmented > button:active {
+  transform: scale(1.06, 0.86);
 }
 .segmented > button[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-  box-shadow: 0 1px 2px rgb(0 48 73 / 0.25);
-}
-.segmented > button[data-state="adjust"][aria-pressed="true"] {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  color: var(--color-parchment);
+  animation: squash-pop 460ms var(--ease-out-soft);
 }
 .segmented > button:disabled {
   cursor: wait;
@@ -243,148 +440,422 @@
 .segmented-wrap {
   container-type: inline-size;
 }
-@container (max-width: 480px) {
+@container (max-width: 620px) {
   .segmented {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-radius: 22px;
   }
 }
 
-/* ---------- Stamps ---------- */
-
-.stamp {
-  position: relative;
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 9999px;
-  border: 1.5px solid var(--color-ink);
-  overflow: hidden;
-  flex: none;
-}
-/* In the month ledger the marks are small rounded cells, read like a calendar. */
-.stamp[data-size="sm"] {
-  width: 14px;
-  height: 14px;
-  border-width: 1px;
-  border-radius: 4px;
-}
-.stamp[data-size="sm"] .ink,
-.stamp[data-size="sm"] .hint {
-  border-radius: 2px;
-}
-.stamp[data-mark="adjust"] {
-  border-style: dashed;
-  border-color: var(--color-faint);
-}
-.stamp[data-mark="none"] {
-  border-color: var(--color-rule);
-}
-/* A rest day: a faint ring with a level line, neither kept nor missed. */
-.stamp[data-mark="rest"] {
-  border-color: var(--color-rule);
-}
-.stamp[data-mark="rest"] .ink {
-  inset: calc(50% - 0.75px) 22%;
-  background: var(--color-faint);
-}
-.stamp .ink {
-  position: absolute;
-  inset: 0;
-  background: var(--color-ink);
-  border-radius: 9999px;
-  transform: scale(0);
-  transition: transform 150ms var(--ease-out-soft);
-}
-.stamp[data-pressed="true"] .ink {
-  transform: scale(1);
-}
-.stamp[data-mark="backup"] .ink {
-  border-radius: 0;
-  right: 50%;
-  transform-origin: left center;
-  transform: scaleX(0);
-}
-.stamp[data-mark="backup"][data-pressed="true"] .ink {
-  transform: scaleX(1);
-}
-.stamp[data-mark="partial"] .ink {
-  inset: 30%;
-}
-.stamp[data-mark="adjust"] .ink {
-  inset: 36%;
-  background: var(--color-faint);
-}
-.stamp[data-mark="adjust"][data-pressed="true"] {
-  border-color: var(--color-ink);
-}
-.stamp .hint {
-  position: absolute;
-  inset: 0;
-  opacity: 0.1;
-  background: var(--color-ink);
-}
-.stamp[data-mark="backup"] .hint {
-  right: 50%;
-}
-.stamp[data-mark="partial"] .hint {
-  inset: 30%;
-  border-radius: 9999px;
-}
-.stamp[data-mark="adjust"] .hint {
-  display: none;
-}
-
-/* ---------- The seal ---------- */
-
+/* ---------- The seal ----------
+ * It squeezes (anticipation), then the halves fly apart on arcs.
+ */
 @keyframes seal-break-left {
-  to {
-    transform: translate(-14px, 10px) rotate(-18deg);
-    opacity: 0;
-  }
+  0% { transform: none; }
+  12% { transform: scale(0.92, 1.06); }
+  45% { transform: translate(-22px, -26px) rotate(-24deg); }
+  100% { transform: translate(-54px, 90px) rotate(-70deg); opacity: 0; }
 }
 @keyframes seal-break-right {
-  to {
-    transform: translate(14px, 12px) rotate(16deg);
-    opacity: 0;
-  }
+  0% { transform: none; }
+  12% { transform: scale(0.92, 1.06); }
+  45% { transform: translate(22px, -20px) rotate(20deg); }
+  100% { transform: translate(58px, 96px) rotate(64deg); opacity: 0; }
 }
 .seal-breaking .seal-left {
-  animation: seal-break-left 900ms ease-in forwards;
+  animation: seal-break-left 900ms cubic-bezier(0.4, 0, 0.7, 0.5) forwards;
 }
 .seal-breaking .seal-right {
-  animation: seal-break-right 900ms ease-in forwards;
+  animation: seal-break-right 900ms cubic-bezier(0.4, 0, 0.7, 0.5) forwards;
 }
 
+/* ---------- The envelope ----------
+ * Opening plays in order: the seal breaks (0–500ms), the flap swings up on
+ * its top hinge (250–650ms), then the letter slides out and up (450–900ms).
+ */
+.envelope-flap,
+.envelope-flap-back {
+  transform-box: view-box;
+  transform-origin: 160px 0;
+}
+.envelope-flap {
+  transition: transform 200ms ease-in 250ms;
+}
+.envelope-flap-back {
+  transform: scaleY(0);
+  transition: transform 220ms var(--ease-out-soft) 450ms;
+}
+.envelope-letter {
+  transition: transform 420ms var(--ease-spring) 560ms;
+}
+.envelope-open .envelope-flap {
+  transform: scaleY(0);
+}
+.envelope-open .envelope-flap-back {
+  transform: scaleY(-1);
+}
+.envelope-open .envelope-letter {
+  transform: translateY(-62px);
+}
+.envelope:not(.envelope-open):hover .envelope-letter {
+  transform: translateY(-6px);
+  transition-delay: 0ms;
+}
+
+/* New content rises past its place and settles back. */
 @keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  0% { transform: translateY(18px); clip-path: inset(0 0 100% 0); }
+  60% { transform: translateY(-4px); clip-path: inset(0 0 0 0); }
+  100% { transform: none; clip-path: inset(0 0 0 0); }
 }
 .rise-in {
-  animation: rise-in 320ms var(--ease-out-soft) both;
+  animation: rise-in 420ms var(--ease-out-soft) both;
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-maroon);
+  color: var(--color-parchment);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/*
+ * Reduced motion: nothing travels across the screen (no parallax, pinning,
+ * sideways scrolling, zooms or entrance slides; see stack-motion.tsx), but
+ * small effects the person triggers themselves stay: colour sweeps, the
+ * button reveal, the focus blur, a gentle tilt and opacity changes.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .block-in,
+  .rise-in,
+  .drop-in,
+  .bump {
+    animation: none !important;
+  }
+  .marquee {
+    animation: none;
+  }
+}
+
+/*
+ * The Qamah wordmark and big stage numbers: the same DM Sans as the rest of
+ * the app, set large and tight.
+ */
+.wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+/* Landing hero: the maroon block slides in from the right, then the plate and the name settle over it. */
+@keyframes block-in {
+  from { transform: translateX(14%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes rise-in {
+  from { transform: translateY(0.18em); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.block-in {
+  animation: block-in 1000ms var(--ease-out-soft) both;
+}
+.rise-in {
+  animation: rise-in 900ms var(--ease-out-soft) 250ms both;
+}
+
+/* =====================================================================
+ * Redesign pieces (Dec 9). Each is scoped under a `q-` class so nothing
+ * collides with Tailwind or shadcn names.
+ * ===================================================================== */
+
+/*
+ * From Uiverse.io by doniaskima - https://uiverse.io/doniaskima/old-catfish-59
+ * MIT License, Copyright (c) doniaskima (doniaskima)
+ *
+ * Adapted for Qamah's primary buttons: at rest a small folded corner of the
+ * other colour sits bottom right, like the corner of a letter. On hover it
+ * sweeps diagonally across the whole button (the original's clip-path
+ * polygon), and the words drop out and come back in from above in the new
+ * colour. Sentence case, DM Sans, the palette's own colours.
+ */
+.q-reveal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-reveal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--sweep, var(--action-sweep));
+  clip-path: polygon(100% calc(100% - 22px), 100% 100%, calc(100% - 22px) 100%, 100% 100%);
+  transition: clip-path 320ms var(--ease-out-soft);
+}
+.q-reveal:hover::before,
+.q-reveal:focus-visible::before {
+  clip-path: polygon(100% 0, 0 0, 0 100%, 100% 100%);
+}
+.q-reveal-clip {
+  display: block;
+  overflow: hidden;
+  position: relative;
+}
+.q-reveal-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.q-reveal:hover,
+.q-reveal:focus-visible {
+  color: var(--sweep-fg, var(--action-sweep-fg));
+  /* The words change colour while they are out of sight. */
+  transition: color 0ms linear 150ms, transform 220ms var(--ease-out-soft);
+}
+.q-reveal:hover .q-reveal-text,
+.q-reveal:focus-visible .q-reveal-text {
+  animation: q-move-up-alternate 300ms ease forwards;
+}
+@keyframes q-move-up-alternate {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(90%); }
+  51% { transform: translateY(-90%); }
+  100% { transform: translateY(0); }
+}
+
+/*
+ * From Uiverse.io by kamehame-ha - https://uiverse.io/kamehame-ha/chilly-snake-91
+ * MIT License, Copyright (c) kamehame-ha (kameHame HA)
+ *
+ * A group of cards where the one under the pointer (or keyboard focus)
+ * grows and the others step back, soften and blur. Used only on a few
+ * groups: the landing principles, the three letters, the Shawwal choices.
+ * Uses :has() so hovering the gaps between cards blurs nothing.
+ */
+.q-focus > .q-focus-item {
+  transition:
+    transform 400ms var(--ease-out-soft),
+    filter 400ms var(--ease-out-soft),
+    opacity 400ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .q-focus > .q-focus-item:hover,
+  .q-focus > .q-focus-item:focus-within {
+    transform: scale(1.04);
+    z-index: 1;
+  }
+  .q-focus:has(> .q-focus-item:hover) > .q-focus-item:not(:hover),
+  .q-focus:has(> .q-focus-item:focus-within) > .q-focus-item:not(:focus-within) {
+    filter: blur(6px);
+    transform: scale(0.96);
+    opacity: 0.75;
+  }
+}
+
+/*
+ * From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/smart-liger-5
+ * MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
+ *
+ * Small dimensional illustrations: layered circles on a tilted plate under
+ * a sheet of "glass". Kept from the original: the stacked circles at rising
+ * depths (translateZ), the glass layer with its sweeping top-right corner,
+ * the perspective, the rotate3d tilt on hover and the staggered lift of
+ * each circle. Changed: Qamah's colours, no social buttons or logo, and a
+ * centre glyph that says what the illustration means (an intention, a
+ * letter, a return). In the "return" motif the circles start apart and
+ * come back to one centre on hover.
+ */
+.q-orbit {
+  --orbit-size: 300px;
+  /* A fixed width capped by the container, so it never collapses in an auto-sized grid column. */
+  width: var(--orbit-size);
+  max-width: 100%;
+  aspect-ratio: 29 / 34;
+  perspective: 1000px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.q-orbit-plate {
+  position: relative;
+  height: 100%;
+  border-radius: 44px;
+  background: var(--orbit-plate, #390000);
+  transform-style: preserve-3d;
+  transition:
+    transform 500ms ease-in-out,
+    box-shadow 500ms ease-in-out;
+  box-shadow:
+    rgb(0 0 0 / 0) 40px 50px 25px -40px,
+    rgb(0 0 0 / 0.45) 0 25px 25px -5px;
+}
+.q-orbit:hover .q-orbit-plate,
+.q-orbit:focus-visible .q-orbit-plate,
+.q-orbit[data-tilt="on"] .q-orbit-plate {
+  transform: rotate3d(1, 1, 0, 24deg);
+  box-shadow:
+    rgb(0 0 0 / 0.55) 30px 50px 25px -40px,
+    rgb(0 0 0 / 0.25) 0 25px 30px 0;
+}
+.q-orbit-glass {
+  position: absolute;
+  inset: 8px;
+  border-radius: 38px;
+  border-top-right-radius: 100%;
+  background: rgb(216 213 176 / 0.07);
+  border-left: 1px solid rgb(216 213 176 / 0.35);
+  border-bottom: 1px solid rgb(216 213 176 / 0.35);
+  transform: translate3d(0, 0, 25px);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+/* The words on the plate: a small label and one line that says what the circles mean. */
+.q-orbit-caption {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform: translate3d(0, 0, 30px);
+  color: #d8d5b0;
+}
+/* A square, centred in the top of the plate, holding concentric rings. */
+.q-orbit-rings {
+  position: absolute;
+  left: 15%;
+  top: 7%;
+  width: 70%;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+.q-orbit-ring {
+  --s: 100%;
+  position: absolute;
+  display: block;
+  width: var(--s);
+  height: var(--s);
+  left: calc((100% - var(--s)) / 2);
+  top: calc((100% - var(--s)) / 2);
+  border-radius: 50%;
+  background: rgb(216 213 176 / 0.1);
+  border: 1px solid rgb(216 213 176 / 0.18);
+  box-shadow: rgb(0 0 0 / 0.3) -10px 10px 20px 0;
+  transition: transform 500ms ease-in-out;
+}
+.q-orbit-ring:nth-child(1) { --s: 100%; transform: translate3d(var(--dx1, 0), var(--dy1, 0), 20px); }
+.q-orbit-ring:nth-child(2) { --s: 80%; transform: translate3d(var(--dx2, 0), var(--dy2, 0), 40px); transition-delay: 100ms; }
+.q-orbit-ring:nth-child(3) { --s: 60%; transform: translate3d(var(--dx3, 0), var(--dy3, 0), 60px); transition-delay: 200ms; }
+.q-orbit-ring:nth-child(4) { --s: 40%; transform: translate3d(var(--dx4, 0), var(--dy4, 0), 80px); transition-delay: 300ms; }
+.q-orbit-ring:nth-child(5) {
+  --s: 24%;
+  display: grid;
+  place-content: center;
+  background: #d8d5b0;
+  color: #390000;
+  transform: translate3d(var(--dx5, 0), var(--dy5, 0), 100px);
+  transition-delay: 400ms;
+}
+.q-orbit-ring svg {
+  width: 26px;
+  height: 26px;
+}
+.q-orbit:hover .q-orbit-ring:nth-child(1), .q-orbit[data-tilt="on"] .q-orbit-ring:nth-child(1) { transform: translate3d(0, 0, 20px); }
+.q-orbit:hover .q-orbit-ring:nth-child(2), .q-orbit[data-tilt="on"] .q-orbit-ring:nth-child(2) { transform: translate3d(0, 0, 60px); }
+.q-orbit:hover .q-orbit-ring:nth-child(3), .q-orbit[data-tilt="on"] .q-orbit-ring:nth-child(3) { transform: translate3d(0, 0, 80px); }
+.q-orbit:hover .q-orbit-ring:nth-child(4), .q-orbit[data-tilt="on"] .q-orbit-ring:nth-child(4) { transform: translate3d(0, 0, 100px); }
+.q-orbit:hover .q-orbit-ring:nth-child(5), .q-orbit[data-tilt="on"] .q-orbit-ring:nth-child(5) { transform: translate3d(0, 0, 120px); }
+/* Return: the circles have drifted off along a path, and come home on hover or tap. */
+.q-orbit[data-motif="return"] {
+  --dx1: 0px; --dy1: 0px;
+  --dx2: -14px; --dy2: 12px;
+  --dx3: -30px; --dy3: 26px;
+  --dx4: -48px; --dy4: 42px;
+  --dx5: -68px; --dy5: 60px;
+}
+/* Letter: the front circle is the seal, the rings the envelope's layers. */
+.q-orbit[data-motif="letter"] .q-orbit-ring:nth-child(5) { background: #390000; color: #d8d5b0; border-color: rgb(216 213 176 / 0.5); }
+.q-orbit[data-plate="maroon"][data-motif="letter"] .q-orbit-ring:nth-child(5) { background: #03060f; }
+.q-orbit[data-plate="parchment"] { --orbit-plate: #d8d5b0; }
+.q-orbit[data-plate="parchment"] .q-orbit-ring { background: rgb(3 6 15 / 0.07); border-color: rgb(3 6 15 / 0.15); box-shadow: rgb(3 6 15 / 0.12) -10px 10px 20px 0; }
+.q-orbit[data-plate="parchment"] .q-orbit-ring:nth-child(5) { background: #390000; color: #d8d5b0; }
+.q-orbit[data-plate="parchment"] .q-orbit-glass { background: rgb(3 6 15 / 0.03); border-color: rgb(3 6 15 / 0.25); }
+.q-orbit[data-plate="parchment"] .q-orbit-caption { color: #03060f; }
+.q-orbit[data-plate="night"] { --orbit-plate: #10162a; }
+
+/* Scroll-lit words: each word brightens as the paragraph scrolls through. */
+.q-lit-word {
+  transition: opacity 200ms linear;
+}
+[data-lit-ready] .q-lit-word {
+  opacity: 0.22;
+}
+[data-lit-ready] .q-lit-word[data-lit] {
+  opacity: 1;
+}
+
+/* A thin maroon-on-parchment reading line at the top of the landing page. */
+.q-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 60;
+  background: #d8d5b0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* A small notice that rises in and leaves: "Your plan is updated." */
+@keyframes q-toast {
+  0% { transform: translateY(12px); opacity: 0; }
+  12%, 85% { transform: none; opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+.q-toast {
+  animation: q-toast 3200ms var(--ease-out-soft) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html,
-  .stamp .ink {
-    transition: none;
+  .q-orbit:hover .q-orbit-plate,
+  .q-orbit[data-tilt="on"] .q-orbit-plate {
+    transform: rotate3d(1, 1, 0, 10deg);
   }
-  .rise-in,
-  .seal-breaking .seal-left,
-  .seal-breaking .seal-right {
-    animation-duration: 1ms;
+  .q-focus > .q-focus-item {
+    transform: none !important;
   }
+  .q-reveal .q-reveal-text {
+    animation: none !important;
+  }
+}
+
+/* ---------- Reading a letter ----------
+ * The modal plays the envelope in order: the seal breaks and the flap
+ * opens (0–900ms), the letter rises out of the envelope and unfolds to
+ * full size; closing slides it back down into the envelope, then the
+ * flap closes over it.
+ */
+.q-letter-overlay {
+  transition: opacity 300ms var(--ease-out-soft);
+}
+.q-letter-overlay[data-phase="gone"] {
+  opacity: 0;
+}
+.q-letter-paper {
+  transform-origin: 50% 100%;
+  transform: translateY(58%) scale(0.42);
+  opacity: 0;
+  transition:
+    transform 650ms var(--ease-out-soft),
+    opacity 350ms var(--ease-out-soft);
+}
+.q-letter-overlay[data-phase="reading"] .q-letter-paper {
+  transform: none;
+  opacity: 1;
 }

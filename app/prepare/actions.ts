@@ -10,6 +10,8 @@ export type PrepareInput = {
   setup: Setup;
   drafts: CommitmentDraft[];
   letter: string;
+  /** "Other" answers from step 2, in the person's own words. */
+  notes?: string;
 };
 
 function minutes(value: unknown): number | null {
@@ -24,7 +26,7 @@ export async function savePrepare(input: PrepareInput): Promise<ActionResult> {
   const responsibilities = input.setup.responsibilities.filter((r): r is Responsibility =>
     (RESPONSIBILITIES as readonly string[]).includes(r),
   );
-  if (!improve) return { ok: false, error: "Tell us what you'd like this Ramadan to change." };
+  if (!improve) return { ok: false, error: "Write a line about what you hope for." };
   if (!Number.isInteger(available) || available < 5 || available > 600) {
     return { ok: false, error: "Choose how much time you really have each day." };
   }
@@ -36,7 +38,7 @@ export async function savePrepare(input: PrepareInput): Promise<ActionResult> {
     if (!goal && !backup) continue;
     const goalMinutes = minutes(d.goal_minutes);
     const backupMinutes = minutes(d.backup_minutes);
-    if (!goal || !backup) return { ok: false, error: "Every goal needs a backup, the smaller version for hard days." };
+    if (!goal || !backup) return { ok: false, error: "Every plan needs a backup, a smaller alternative." };
     if (!goalMinutes || !backupMinutes) return { ok: false, error: "Give each goal and backup a time in minutes." };
     if (backupMinutes > goalMinutes) return { ok: false, error: "A backup should take less time than its goal." };
     if (goal.length > 200 || backup.length > 200 || d.intention.length > 300) {
@@ -51,10 +53,10 @@ export async function savePrepare(input: PrepareInput): Promise<ActionResult> {
       slot: isSlot(d.slot) ? d.slot : "anytime",
     });
   }
-  if (drafts.length === 0) return { ok: false, error: "Set at least one goal." };
+  if (drafts.length === 0) return { ok: false, error: "Your first intention is waiting." };
 
   const letter = input.letter.trim();
-  if (!letter) return { ok: false, error: "Write a few lines to your week-two self before sealing." };
+  if (!letter) return { ok: false, error: "Write a few lines to your future self before sealing." };
   if (letter.length > 4000) return { ok: false, error: "Keep the letter under 4,000 characters." };
 
   const setup: Setup = { improve, available_minutes: available, responsibilities };
@@ -68,10 +70,16 @@ export async function savePrepare(input: PrepareInput): Promise<ActionResult> {
     .eq("phase", "ramadan");
   if ((count ?? 0) > 0) return { ok: false, error: "You've already prepared. Your plan is on Today." };
 
-  const { error: setupError } = await supabase
+  const notes = (input.notes ?? "").trim().slice(0, 2000) || null;
+  const setupRow: Record<string, unknown> = { user_id: userId, ...setup, updated_at: new Date().toISOString() };
+  let { error: setupError } = await supabase
     .from("setups")
-    .upsert({ user_id: userId, ...setup, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-  if (setupError) return { ok: false, error: "Couldn't save that. Try again." };
+    .upsert(notes ? { ...setupRow, notes } : setupRow, { onConflict: "user_id" });
+  // Before the Dec 9 migration there is no notes column: save without it.
+  if (setupError && notes && ["PGRST204", "42703"].includes(setupError.code)) {
+    ({ error: setupError } = await supabase.from("setups").upsert(setupRow, { onConflict: "user_id" }));
+  }
+  if (setupError) return { ok: false, error: "Couldn't save this. Try again." };
 
   const { error: commitmentError } = await supabase.from("commitments").insert(
     drafts.map((d, i) => ({
@@ -82,12 +90,12 @@ export async function savePrepare(input: PrepareInput): Promise<ActionResult> {
       plan_version: plan.items[i].version,
     })),
   );
-  if (commitmentError) return { ok: false, error: "Couldn't save your goals. Try again." };
+  if (commitmentError) return { ok: false, error: "Couldn't save this. Try again." };
 
   const { error: letterError } = await supabase
     .from("letters")
     .upsert({ user_id: userId, body: letter, sealed_at: new Date().toISOString(), opened_at: null }, { onConflict: "user_id" });
-  if (letterError) return { ok: false, error: "Couldn't seal your letter. Try again." };
+  if (letterError) return { ok: false, error: "Couldn't save this. Try again." };
 
   return { ok: true };
 }

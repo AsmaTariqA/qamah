@@ -102,6 +102,18 @@ export async function startDemo() {
   redirect("/today");
 }
 
+/**
+ * Starts a fresh guest with nothing filled in, a few days before Ramadan,
+ * so the visitor sets up their own goals, backups and letter. Every later
+ * jump then plays the month with what they wrote.
+ */
+export async function startOwnDemo() {
+  const { supabase, userId } = await guestSession();
+  await deleteAllMyData(supabase, userId);
+  (await cookies()).set(DEMO_COOKIE, DEMO_JUMPS[0].date, COOKIE_OPTIONS);
+  redirect("/prepare");
+}
+
 /** Jumps to a date, filling in what a real person would have checked in by then. */
 export async function setDemoDay(date: string) {
   if (!isISODate(date)) return;

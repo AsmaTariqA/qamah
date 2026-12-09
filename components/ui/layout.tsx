@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Card: a raised surface with a hairline. Padding follows density. */
+/** Card: a flat parchment block with soft corners, no border. Padding follows density. */
 export function Card({
   children,
   className = "",
@@ -12,9 +12,9 @@ export function Card({
   padding?: "none" | "sm" | "md" | "lg";
   as?: "div" | "section" | "article" | "li";
 }) {
-  const pad = { none: "", sm: "p-4", md: "p-5 md:p-6", lg: "p-6 md:p-8" }[padding];
+  const pad = { none: "", sm: "p-5", md: "p-6 md:p-8", lg: "p-8 md:p-10" }[padding];
   return (
-    <Tag className={`rounded-[var(--radius-card)] bg-surface ring-1 ring-ink/[0.06] ${pad} ${className}`}>{children}</Tag>
+    <Tag className={`rounded-3xl bg-surface text-ink ${pad} ${className}`}>{children}</Tag>
   );
 }
 
@@ -64,10 +64,10 @@ export function Divider({ className = "" }: { className?: string }) {
   return <hr className={`border-0 border-t border-rule ${className}`} />;
 }
 
-/** Errors are ink with a seal underline, never red text. */
+/** Errors are cream words with a thick underline, never red text. */
 export function ErrorText({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="t-ui text-ink underline decoration-seal underline-offset-4">
+    <p role="alert" className="t-ui font-semibold text-ink underline decoration-2 underline-offset-4">
       {children}
     </p>
   );
@@ -84,7 +84,7 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
   );
 }
 
-/** Two digits for section numbers: 01, 02, 03. */
+/** A plain ordinal for steps and goals: 1, 2, 3. No zero-padded section numbers. */
 export function sectionNumber(n: number): string {
-  return String(n).padStart(2, "0");
+  return String(n);
 }

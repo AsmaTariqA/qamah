@@ -26,11 +26,8 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
         <Card padding="lg" className="flex w-full max-w-md flex-col gap-6">
           <div className="flex flex-col gap-2">
             <span className="t-meta text-muted-foreground">Your private notebook</span>
-            <h1 className="t-heading">Sign in to Qamah.</h1>
-            <p className="t-ui text-muted-foreground">
-              Use your Google account. The first time creates your notebook. There&apos;s no username or profile, and
-              nobody else in Qamah can see who you are or anything you write.
-            </p>
+            <h1 className="t-heading">Sign in to Qamah</h1>
+            <p className="t-ui text-muted-foreground">Only you can see what you write.</p>
           </div>
           {failed && <ErrorText>Sign-in didn&apos;t finish. Try again.</ErrorText>}
           <LoginForm next={next} />

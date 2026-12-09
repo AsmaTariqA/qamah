@@ -17,7 +17,7 @@ Before Ramadan: prepare (what to improve, time and responsibilities, up to 3 goa
 - **Accounts:** Google sign-in only. With `NEXT_PUBLIC_GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` set, `/login` uses Google's popup code client and `signInWithIdToken`, so Google's chooser names our domain, not supabase.co; without them it falls back to Supabase OAuth back through `/auth/callback`. No magic links, no passwords. Everything is private; no profiles, usernames or anything that reveals one person to another. Letters are anonymous. The /demo runs in a separate anonymous guest session.
 - **Time:** nothing reads the day except `getArc()` in `lib/ramadan-day.ts`. Server code calls `readArc()` (`lib/arc.ts`), which honours the demo cookie and the visitor's time zone and awaits `io()`; call it inside `<Suspense>`. Never `new Date()` in a component.
 - **No streaks, leaderboards or comparison.** Count returns (`countReturns`).
-- **No AI required.** The daily plan (`lib/planner.ts`) and continuation plan (`lib/continuity.ts`) are rule-based.
+- **No AI required.** The daily plan (`lib/planner.ts`) and continuation plan (`lib/continuity.ts`) are rule-based. Qamah Agent (`/agent`, `lib/agent/*`) uses Groq server-side (`GROQ_API_KEY`), falls back to rules, and only saves a stored proposal after the person presses Approve (`save_approved_plan_update`; never given to the model).
 
 ## Map
 
@@ -30,5 +30,5 @@ Before Ramadan: prepare (what to improve, time and responsibilities, up to 3 goa
 - `supabase/schema.sql` (one file; `reset.sql` drops everything first). Stranger letters are approved by hand (`status = 'approved'`).
 - `components/ui/*`: primitives (Button/ButtonLink, Card, PageHeader, SectionTitle, Stat, ErrorText, Field/Input/Textarea/Select/ChoiceGroup/Toggle, Stamp, Seal/Envelope, icons). Build screens from these, never raw styles.
 - `components/app/*`: `AppShell` (256px sidebar on desktop, top nav on tablet, tab bar on phones, content max 1200px), `PublicShell`, nav, letters, month ledger, plan list, stepper. `components/demo-bar.tsx` is the top strip in demo mode.
-- Routes: `/` landing, `/login`, `/auth/callback`, `/prepare`, `/today`, `/plan`, `/plan/calendar`, `/letters`, `/reflect`, `/shawwal`, `/account`, `/demo`, `/write` (public, no account), `/offline`. PWA: `app/manifest.ts`, `app/icons/*` (generated), `public/sw.js`.
+- Routes: `/agent` (Qamah Agent), `/` landing, `/login`, `/auth/callback`, `/prepare`, `/today`, `/plan`, `/plan/calendar`, `/letters`, `/reflect`, `/shawwal`, `/account`, `/demo`, `/write` (public, no account), `/offline`. PWA: `app/manifest.ts`, `app/icons/*` (generated), `public/sw.js`.
 - Check-ins are keyed by calendar date (`on_date`).

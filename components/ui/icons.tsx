@@ -28,16 +28,6 @@ function Svg({ children, className }: IconProps & { children: ReactNode }) {
   );
 }
 
-/** Today: a stamp. */
-export function IconToday(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <circle cx="9" cy="9" r="6.25" />
-      <path d="M2.75 9a6.25 6.25 0 0 0 6.25 6.25V2.75A6.25 6.25 0 0 0 2.75 9Z" fill="currentColor" stroke="none" />
-    </Svg>
-  );
-}
-
 /** Plan: ruled lines. */
 export function IconPlan(p: IconProps) {
   return (
@@ -72,16 +62,6 @@ export function IconMoon(p: IconProps) {
   return (
     <Svg {...p}>
       <path d="M13.5 11.6A5.75 5.75 0 0 1 6.4 4.5a5.75 5.75 0 1 0 7.1 7.1Z" />
-    </Svg>
-  );
-}
-
-/** Account: a person, drawn plainly. */
-export function IconAccount(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <circle cx="9" cy="6.25" r="2.75" />
-      <path d="M3.75 15c.6-2.6 2.7-4.25 5.25-4.25S13.65 12.4 14.25 15" />
     </Svg>
   );
 }

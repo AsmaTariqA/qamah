@@ -27,7 +27,7 @@ export async function saveReflection(
   const { error } = await supabase
     .from("reflections")
     .upsert({ user_id: userId, ...reflection, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-  if (error) return { ok: false, error: "Couldn't save your reflection. Try again." };
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
 
   const checkins = await getCheckins(supabase);
   return { ok: true, suggestions: suggestContinuation(commitments, checkins, reflection) };
@@ -79,9 +79,9 @@ export async function saveContinuation(choices: AfterChoice[]): Promise<{ ok: tr
     .update({ archived_at: now })
     .eq("phase", "after")
     .is("archived_at", null);
-  if (archiveError) return { ok: false, error: "Couldn't save your plan. Try again." };
+  if (archiveError) return { ok: false, error: "Couldn't save this. Try again." };
 
   const { error } = await supabase.from("commitments").insert(rows);
-  if (error) return { ok: false, error: "Couldn't save your plan. Try again." };
+  if (error) return { ok: false, error: "Couldn't save this. Try again." };
   return { ok: true };
 }
