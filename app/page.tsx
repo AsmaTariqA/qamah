@@ -69,7 +69,6 @@ async function Landing() {
       <Panel tone="parchment" id="letters">
         <PanelCopy
           title="Leave something for your future self."
-          body="For the days you need a reminder."
           cta={{ href: begin, label: signedIn && prepared ? "Open my letter" : "Write my letter" }}
         />
         <div className="flex justify-center">
@@ -80,7 +79,6 @@ async function Landing() {
       <Panel tone="night" flip id="community">
         <PanelCopy
           title="A few words can reach someone."
-          body="Write to a stranger. Get one back."
           cta={{ href: "/write", label: "Write to a stranger" }}
         />
         <div className="flex justify-center">
@@ -91,7 +89,6 @@ async function Landing() {
       <Panel tone="maroon" id="after">
         <PanelCopy
           title="Carry something forward."
-          body="Keep what mattered."
           cta={{ href: "/demo", label: "Explore Qamah" }}
         />
         <div className="flex justify-center">
@@ -244,6 +241,7 @@ function Philosophy() {
             <li
               key={p.text}
               tabIndex={0}
+              data-reveal
               className={`q-focus-item flex flex-col gap-10 rounded-[28px] p-7 outline-none md:p-8 ${p.tone} ${p.shape}`}
             >
               <span className="flex items-center gap-3">
@@ -409,13 +407,13 @@ function Panel({
   );
 }
 
-function PanelCopy({ title, body, cta }: { title: string; body: string; cta: { href: string; label: string } }) {
+function PanelCopy({ title, body, cta }: { title: string; body?: string; cta: { href: string; label: string } }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-8">
       <h2 data-wipe className="max-w-[14ch] font-display text-[clamp(32px,4vw,54px)] font-medium leading-[1.1]">
         {title}
       </h2>
-      <p className="t-body max-w-[420px] text-[19px]">{body}</p>
+      {body && <p className="t-body max-w-[420px] text-[19px]">{body}</p>}
       <ButtonLink href={cta.href} variant="primary" size="lg" arrow>
         {cta.label}
       </ButtonLink>

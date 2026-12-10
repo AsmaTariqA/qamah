@@ -40,7 +40,6 @@ async function DemoContent() {
           <div className="grid gap-4 md:grid-cols-2">
             <form action={startOwnDemo} className="flex flex-col justify-between gap-8 rounded-3xl bg-surface p-6 text-ink md:p-8">
               <div className="flex flex-col gap-2">
-                <span className="t-meta text-muted-foreground">Recommended</span>
                 <h2 className="t-heading">Start with your own goals</h2>
                 <p className="t-ui text-muted-foreground">
                   About two minutes.
@@ -52,7 +51,6 @@ async function DemoContent() {
             </form>
             <form action={startDemo} className="flex flex-col justify-between gap-8 rounded-3xl bg-wash p-6 md:p-8">
               <div className="flex flex-col gap-2">
-                <span className="t-meta text-muted-foreground">Quicker</span>
                 <h2 className="t-heading">Look at a sample month</h2>
                 <p className="t-ui text-muted-foreground">
                   Already set up.

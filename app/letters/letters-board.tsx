@@ -53,7 +53,6 @@ export function LettersBoard({
 export function LettersHeader() {
   return (
     <header className="flex flex-col gap-3">
-      <p className="t-meta text-muted-foreground">Letters</p>
       <h1 className="t-display max-w-[18ch]">Some things are worth writing down.</h1>
     </header>
   );

@@ -79,12 +79,6 @@ export function TodayScreen(props: Props) {
         }`
       : `${arc.daysSinceEid} ${arc.daysSinceEid === 1 ? "day" : "days"} since Eid${resting ? " · Rest day" : ""}`;
 
-  const line = resting
-    ? "A rest day isn't a missed day."
-    : dip
-      ? "The small version still counts."
-      : "Return to what matters.";
-
   const intentions = Array.from(new Set(commitments.map((c) => c.intention.trim() || c.goal)));
 
   return (
@@ -98,7 +92,6 @@ export function TodayScreen(props: Props) {
           <h1 className="font-display text-[clamp(56px,7vw,96px)] font-medium leading-[0.95]">
             {resting ? "Rest today." : "Today."}
           </h1>
-          <p className="t-body max-w-[420px] text-muted-foreground">{line}</p>
         </div>
         {mode === "ramadan" && arc.day !== null && (
           <div className="lg:col-span-7">
@@ -113,7 +106,6 @@ export function TodayScreen(props: Props) {
         className="on-maroon grid items-center gap-8 rounded-[28px] bg-maroon p-7 text-parchment md:grid-cols-[minmax(0,1fr)_auto] md:p-10"
       >
         <div className="flex flex-col gap-4">
-          <span className="t-meta">Your intention</span>
           <ul className="flex flex-col gap-3">
             {intentions.map((t, i) => (
               <li
@@ -133,18 +125,13 @@ export function TodayScreen(props: Props) {
         <Orbit
           motif="intention"
           plate="night"
-          size={230}
-          label="At the centre"
-          text="Your why"
+          size={150}
           className="hidden md:block"
         />
       </section>
 
       {start && (
         <Card className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="t-title">Your first day of Ramadan</h2>
-          </div>
           <StartDatePicker choices={start.choices} value={start.value} label="Ramadan began for me on" />
         </Card>
       )}
@@ -158,7 +145,6 @@ export function TodayScreen(props: Props) {
             <Card as="section" padding="none" className="flex flex-col">
               <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-7 md:px-8 md:pt-8">
                 <div className="flex flex-col gap-1">
-                  <span className="t-meta text-muted-foreground">Today&apos;s plan</span>
                   <h2 className="t-heading">How did today go?</h2>
                 </div>
                 <span className="t-meta text-muted-foreground">
@@ -214,7 +200,6 @@ export function TodayScreen(props: Props) {
         <section className="flex flex-col gap-6 rounded-[28px] bg-wash p-6 md:p-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <span className="t-meta text-muted-foreground">Your month</span>
               <h2 className="t-heading">Night by night</h2>
             </div>
           </div>
@@ -253,16 +238,14 @@ function CommitmentRow({
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="t-meta text-muted-foreground">
             {SLOT_LABELS[c.slot]}
-            {c.plan_version === "backup" ? " · Backup for now" : ""}
+            {c.plan_version === "backup" ? " · Backup" : ""}
             {weekCount !== null ? ` · ${weekCount} of ${c.days_per_week} this week` : ""}
           </span>
           <h3 className="t-title">{planned}</h3>
-          <span className="t-ui text-muted-foreground">
-            {c.plan_version === "goal" ? `Backup: ${c.backup}` : `The goal: ${c.goal}`}
-          </span>
+          {c.plan_version === "goal" && <span className="t-ui text-muted-foreground">Backup: {c.backup}</span>}
         </div>
         <span className="flex items-baseline gap-1">
-          <span className="t-figure text-[36px]">{minutes}</span>
+          <span className="t-figure text-[28px]">{minutes}</span>
           <span className="t-meta text-muted-foreground">min</span>
         </span>
       </div>

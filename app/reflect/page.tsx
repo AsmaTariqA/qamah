@@ -35,7 +35,6 @@ async function ReflectContent() {
     return (
       <AppShell arc={arc}>
         <header className="flex max-w-3xl flex-col items-start gap-4">
-          <p className="t-meta text-muted-foreground">Reflect</p>
           <h1 className="t-display">What did this Ramadan leave with you?</h1>
           <p className="t-body text-muted-foreground">Opens in the last days of Ramadan.</p>
           <ButtonLink href="/today" variant="secondary" arrow>

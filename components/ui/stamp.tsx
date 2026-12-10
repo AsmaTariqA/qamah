@@ -2,10 +2,10 @@ import { CHECK_STATES, type CheckState } from "@/lib/ramadan-day";
 
 /** How a day went, in the person's own voice. */
 export const STAMP_LABELS: Record<CheckState, string> = {
-  completed: "I did it.",
-  partial: "I did part of it.",
-  backup: "I used my backup.",
-  adjust: "Today was different.",
+  completed: "Done",
+  partial: "Partly",
+  backup: "Backup",
+  adjust: "Different",
 };
 
 /** A check-in answer: one of the four, or "other" with the person's own words. */
@@ -56,7 +56,7 @@ export function CheckIn({
         <textarea
           aria-label={`In your own words: ${label}`}
           className="rise-in ruled t-letter min-h-24 w-full resize-y rounded-2xl border-0 bg-wash px-4 py-2 text-ink placeholder:text-faint focus:outline-none"
-          placeholder="In your own words, how did it go?"
+          placeholder="In your words..."
           value={note}
           maxLength={1000}
           onChange={(e) => onNote(e.target.value)}

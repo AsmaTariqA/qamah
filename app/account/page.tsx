@@ -36,7 +36,6 @@ async function AccountContent() {
   return (
     <AppShell arc={arc}>
       <header className="flex flex-col gap-3">
-        <p className="t-meta text-muted-foreground">Account</p>
         <h1 className="t-display">Your space.</h1>
         {session.isGuest && (
           <p className="t-body text-muted-foreground">Guest session.</p>

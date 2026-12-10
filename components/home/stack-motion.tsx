@@ -14,9 +14,8 @@ gsap.registerPlugin(ScrollTrigger);
  * - `[data-parallax]`: the hero's maroon block drifts slower than the page.
  * - `[data-lit]`: the problem paragraph lights up word by word as it scrolls
  *   through (the words are wrapped in `.q-lit-word` spans).
- * - `[data-hscroll]`: the five steps pin and travel sideways (from 768px, at
- *   any motion setting since it follows the visitor's scroll). On phones the
- *   row scrolls natively with snap.
+ * - `[data-hscroll]`: the five steps pin and travel sideways, on every screen
+ *   size and at any motion setting, since it follows the visitor's scroll.
  * - `[data-stack]`: the three closing panels pin and the next slides over;
  *   the covered panel's `[data-stack-inner]` sinks back.
  * - `[data-zoom]`: the closing invitation grows into place.
@@ -100,10 +99,9 @@ export function StackMotion({ children }: { children: ReactNode }) {
     // visitor's own scroll and never plays by itself, so it runs whatever the
     // motion setting; only the extra card pop is left out under reduced motion.
     mm.add(
-      { wide: "(min-width: 768px)", calm: "(prefers-reduced-motion: reduce)" },
+      { any: "all", calm: "(prefers-reduced-motion: reduce)" },
       (ctx) => {
-        const { wide, calm } = ctx.conditions as { wide: boolean; calm: boolean };
-        if (!wide) return;
+        const { calm } = ctx.conditions as { any: boolean; calm: boolean };
         const cleanups: (() => void)[] = [];
         gsap.utils.toArray<HTMLElement>("[data-hscroll]", el).forEach((section) => {
           const track = section.querySelector<HTMLElement>("[data-hscroll-track]");
@@ -154,8 +152,8 @@ export function StackMotion({ children }: { children: ReactNode }) {
       },
     );
 
-    // Wide screens only: the closing panels stack.
-    mm.add("(prefers-reduced-motion: no-preference) and (min-width: 1024px)", () => {
+    // The closing panels stack, on phones too.
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const panels = gsap.utils.toArray<HTMLElement>("[data-stack]", el);
       panels.forEach((panel, i) => {
         const next = panels[i + 1];

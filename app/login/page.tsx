@@ -25,7 +25,6 @@ async function LoginContent({ searchParams }: { searchParams: PageProps<"/login"
       <div className="flex flex-1 items-start justify-center py-6 md:items-center md:py-12">
         <Card padding="lg" className="flex w-full max-w-md flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <span className="t-meta text-muted-foreground">Your private notebook</span>
             <h1 className="t-heading">Sign in to Qamah</h1>
             <p className="t-ui text-muted-foreground">Only you can see what you write.</p>
           </div>

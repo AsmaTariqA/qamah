@@ -80,9 +80,9 @@ export function MonthLedger({
         </div>
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 t-meta">
-        <Legend glow="lit" label="Did it, part of it, or the backup" />
-        <Legend glow="half" label="Today was different" />
-        <Legend glow="dim" label={rest.length > 0 ? "Not marked, rest day or still to come" : "Not marked or still to come"} />
+        <Legend glow="lit" label="Done" />
+        <Legend glow="half" label="Different" />
+        <Legend glow="dim" label="Not yet" />
       </div>
     </div>
   );

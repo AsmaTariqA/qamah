@@ -96,7 +96,6 @@ export function ReflectFlow({
         {toastEl}
         <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
           <header className="flex flex-col gap-4 lg:col-span-7">
-            <p className="t-meta text-muted-foreground">After Ramadan</p>
             <h1 className="t-display">Carry something forward.</h1>
           </header>
           <div className="flex justify-start lg:col-span-5 lg:justify-end">
@@ -137,7 +136,6 @@ export function ReflectFlow({
       <>
         {toastEl}
         <header className="flex max-w-3xl flex-col gap-3">
-          <p className="t-meta text-muted-foreground">Shawwal</p>
           <h1 className="t-display">What will you carry forward?</h1>
         </header>
 
@@ -204,7 +202,6 @@ export function ReflectFlow({
     <>
       <div className="grid gap-8 lg:grid-cols-12">
         <header className="flex flex-col gap-6 lg:sticky lg:top-12 lg:col-span-5 lg:self-start">
-          <p className="t-meta text-muted-foreground">Reflect</p>
           <h1 className="t-display">What did this Ramadan leave with you?</h1>
           <Orbit motif="intention" plate="maroon" size={240} className="hidden lg:block" />
         </header>

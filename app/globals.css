@@ -395,16 +395,18 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 48px;
+  /* Quiet by default: a thin outline. Only the chosen answer fills. */
+  min-height: 44px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-family: var(--font-label);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-wrap: balance;
-  background: var(--quiet-bg);
-  color: var(--quiet-fg);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+  color: inherit;
   transition:
     transform 220ms var(--ease-out-soft),
     color 420ms var(--ease-out-soft);
@@ -419,11 +421,15 @@
   transform-origin: 50% 100%;
   transition: transform 420ms var(--ease-out-soft);
 }
-.segmented > button:hover {
-  transform: translateY(-3px);
-  color: var(--color-parchment);
+@media (hover: hover) {
+  .segmented > button:hover {
+    transform: translateY(-2px);
+    color: var(--color-parchment);
+  }
+  .segmented > button:hover::before {
+    transform: scaleY(1);
+  }
 }
-.segmented > button:hover::before,
 .segmented > button[aria-pressed="true"]::before {
   transform: scaleY(1);
 }
@@ -443,7 +449,7 @@
 @container (max-width: 620px) {
   .segmented {
     grid-auto-flow: row;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -858,4 +864,54 @@
 .q-letter-overlay[data-phase="reading"] .q-letter-paper {
   transform: none;
   opacity: 1;
+}
+
+/* ---------- Motion on every screen, phones included ----------
+ * Set up by components/motion/touch-motion.tsx. Blocks rise into place as
+ * they scroll into view (fade only with reduced motion); in the installed
+ * app and on phones a new page slides in from the side; on touch screens a
+ * pressed control gives a little.
+ */
+html[data-motion] [data-reveal]:not([data-in]) {
+  opacity: 0;
+  transform: translateY(28px) scale(0.985);
+}
+html[data-motion] [data-reveal] {
+  transition:
+    opacity 700ms var(--ease-out-soft) var(--reveal-delay, 0ms),
+    transform 700ms var(--ease-out-soft) var(--reveal-delay, 0ms);
+}
+@keyframes q-page-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 767px) {
+  main[data-enter] {
+    animation: q-page-in 420ms var(--ease-out-soft) both;
+  }
+}
+html[data-standalone] main[data-enter] {
+  animation: q-page-in 420ms var(--ease-out-soft) both;
+}
+@media (hover: none) {
+  button,
+  a {
+    transition: transform 160ms var(--ease-out-soft);
+  }
+  button:not(:disabled):active,
+  a:active {
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion] [data-reveal]:not([data-in]) {
+    transform: none;
+  }
+  html[data-motion] [data-reveal] {
+    transition: opacity 600ms ease var(--reveal-delay, 0ms);
+  }
+  @keyframes q-page-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }

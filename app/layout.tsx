@@ -5,6 +5,7 @@ import { readDemoDate } from "@/lib/arc";
 import { DemoBar } from "@/components/demo-bar";
 import { ServiceWorker } from "@/components/service-worker";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
+import { TouchMotion } from "@/components/motion/touch-motion";
 import "./globals.css";
 
 /** DM Sans is the one font across the whole app: headings, body, numbers and the wordmark. */
@@ -41,6 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <TimeZoneCookie />
         <ServiceWorker />
+        <Suspense fallback={null}>
+          <TouchMotion />
+        </Suspense>
       </body>
     </html>
   );

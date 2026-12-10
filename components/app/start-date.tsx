@@ -54,7 +54,7 @@ export function StartDatePicker({
         options={choices.map((c) => ({ value: c.offset, label: c.offset === 0 ? `${c.label} (estimate)` : c.label }))}
       />
       {pending && <span className="t-ui text-muted-foreground">Saving…</span>}
-      {saved && !pending && <span className="t-ui text-muted-foreground">Saved. Your days follow this date now.</span>}
+      {saved && !pending && <span className="t-ui text-muted-foreground">Saved.</span>}
       {error && <ErrorText>{error}</ErrorText>}
     </div>
   );
