@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type OrbitMotif = "intention" | "letter" | "return";
 
@@ -65,8 +65,19 @@ export function Orbit({
   className?: string;
 }) {
   const [tilt, setTilt] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Touch screens have no hover: tilt while the figure is on screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia("(hover: none)").matches) return;
+    const io = new IntersectionObserver(([e]) => setTilt(e.isIntersecting), { threshold: 0.6 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
     <div
+      ref={ref}
       role="img"
       aria-label={[label, text].filter(Boolean).join(": ") || undefined}
       aria-hidden={label || text ? undefined : true}

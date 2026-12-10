@@ -867,32 +867,10 @@
 }
 
 /* ---------- Motion on every screen, phones included ----------
- * Set up by components/motion/touch-motion.tsx. Blocks rise into place as
- * they scroll into view (fade only with reduced motion); in the installed
- * app and on phones a new page slides in from the side; on touch screens a
+ * Scroll reveals and page slides run from components/motion/touch-motion.tsx
+ * (Web Animations, so the markup never changes). Here: on touch screens a
  * pressed control gives a little.
  */
-html[data-motion] [data-reveal]:not([data-in]) {
-  opacity: 0;
-  transform: translateY(28px) scale(0.985);
-}
-html[data-motion] [data-reveal] {
-  transition:
-    opacity 700ms var(--ease-out-soft) var(--reveal-delay, 0ms),
-    transform 700ms var(--ease-out-soft) var(--reveal-delay, 0ms);
-}
-@keyframes q-page-in {
-  from { opacity: 0; transform: translateX(28px); }
-  to { opacity: 1; transform: none; }
-}
-@media (max-width: 767px) {
-  main[data-enter] {
-    animation: q-page-in 420ms var(--ease-out-soft) both;
-  }
-}
-html[data-standalone] main[data-enter] {
-  animation: q-page-in 420ms var(--ease-out-soft) both;
-}
 @media (hover: none) {
   button,
   a {
@@ -901,17 +879,5 @@ html[data-standalone] main[data-enter] {
   button:not(:disabled):active,
   a:active {
     transform: scale(0.96);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-motion] [data-reveal]:not([data-in]) {
-    transform: none;
-  }
-  html[data-motion] [data-reveal] {
-    transition: opacity 600ms ease var(--reveal-delay, 0ms);
-  }
-  @keyframes q-page-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 }
