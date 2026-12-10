@@ -1,33 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { useState, useTransition, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { approveProposal, askAgent, dismissProposal } from "./actions";
 import { SLOT_LABELS } from "@/lib/types";
 import { dailyMinutes, type PlanFields, type Proposal, type StoredChange, type TraceItem } from "@/lib/agent/types";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { ErrorText } from "@/components/ui/layout";
-import { Textarea } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
+import { Card, ErrorText } from "@/components/ui/layout";
 import { Toast } from "@/components/ui/toast";
 
 type Goal = PlanFields & { id: string; intention: string };
+type Turn = { role: "user" | "assistant"; text: string };
+type Reply = { text: string; asks: string[]; by: string; notice: string | null; trace: TraceItem[] };
 
-type Turn =
-  | { role: "user"; text: string }
-  | { role: "assistant"; text: string; asks?: string[]; trace?: TraceItem[]; notice?: string | null; local?: boolean };
-
-const STARTERS = [
-  "I'm exhausted this week.",
-  "Work got heavier.",
-  "I'm travelling for a few days.",
-  "I only have 20 minutes a day now.",
-  "I'm unwell.",
-];
+/** One-tap answers, as short as the check-in answers on Today. */
+const QUICK = ["I'm tired", "Work got heavier", "I'm travelling", "I'm unwell", "Less time now"];
 
 /**
- * Qamah Agent. On the left, a notebook of what the person said and what
- * Qamah read and answered. On the right, the plan now, or a suggested change
- * as before and after with a reason for each goal, waiting for Approve.
+ * Adjust, in the same shape as Today: a big word and one line, a maroon band
+ * with the one question, then the plan card (or the suggestion, in place)
+ * beside Qamah's latest answer. Only the last exchange is shown, so the page
+ * never grows into a chat log; earlier turns still go to the agent.
  */
 export function AgentScreen({
   goals,
@@ -39,33 +32,24 @@ export function AgentScreen({
   initialProposal: Proposal | null;
 }) {
   const router = useRouter();
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [history, setHistory] = useState<Turn[]>([]);
+  const [asked, setAsked] = useState<string | null>(null);
+  const [reply, setReply] = useState<Reply | null>(null);
   const [draft, setDraft] = useState("");
   const [proposal, setProposal] = useState<Proposal | null>(initialProposal);
-  const [source, setSource] = useState<{ ai: boolean; model: string | null } | null>(
-    initialProposal ? { ai: initialProposal.source === "ai", model: initialProposal.model } : null,
-  );
-  const [applied, setApplied] = useState<StoredChange[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [decisionError, setDecisionError] = useState<string | null>(null);
-  const [toast, setToast] = useState(0);
+  const [toast, setToast] = useState<{ n: number; text: string } | null>(null);
   const [thinking, startThinking] = useTransition();
   const [deciding, startDeciding] = useTransition();
-  const endRef = useRef<HTMLDivElement>(null);
-  const proposalRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (turns.length === 0) return;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    endRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest" });
-  }, [turns.length, thinking]);
+  const planned = goals.reduce((s, g) => s + dailyMinutes(g), 0);
+  const notify = (text: string) => setToast((t) => ({ n: (t?.n ?? 0) + 1, text }));
 
   function send(text: string) {
     const message = text.trim();
     if (!message || thinking) return;
     setError(null);
-    const history = turns.filter((t) => !(t.role === "assistant" && t.local)).map((t) => ({ role: t.role, text: t.text }));
-    setTurns((t) => [...t, { role: "user", text: message }]);
+    setAsked(message);
     setDraft("");
     startThinking(async () => {
       const result = await askAgent(message, history);
@@ -73,26 +57,20 @@ export function AgentScreen({
         setError(result.error);
         return;
       }
-      setTurns((t) => [
-        ...t,
-        { role: "assistant", text: result.reply, asks: result.asks, trace: result.trace, notice: result.notice },
-      ]);
-      if (result.proposal) {
-        setProposal(result.proposal);
-        setSource({ ai: result.source === "ai", model: result.model });
-        setApplied(null);
-        setDecisionError(null);
-        requestAnimationFrame(() => {
-          if (window.matchMedia("(min-width: 1024px)").matches) return;
-          const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          proposalRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-        });
-      }
+      setHistory((h) => [...h, { role: "user", text: message }, { role: "assistant", text: result.reply }]);
+      setReply({
+        text: result.reply,
+        asks: result.asks,
+        by: result.source === "ai" ? `AI · ${result.model ?? "Groq"}` : "Rule-based, not AI",
+        notice: result.notice,
+        trace: result.trace,
+      });
+      if (result.proposal) setProposal(result.proposal);
     });
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       send(draft);
     }
@@ -100,155 +78,152 @@ export function AgentScreen({
 
   function approve() {
     if (!proposal) return;
-    setDecisionError(null);
+    setError(null);
     startDeciding(async () => {
       const result = await approveProposal(proposal.id);
       if (!result.ok) {
-        setDecisionError(result.error);
+        setError(result.error);
         if (/changed|expired|already|valid/i.test(result.error)) setProposal(null);
         return;
       }
-      setApplied(result.applied);
       setProposal(null);
-      setToast((n) => n + 1);
-      setTurns((t) => [...t, { role: "assistant", text: "Saved. Your plan is updated.", local: true }]);
+      notify("Your plan is updated.");
       router.refresh();
     });
   }
 
   function reject() {
     if (!proposal) return;
-    setDecisionError(null);
     startDeciding(async () => {
       await dismissProposal(proposal.id);
       setProposal(null);
-      setTurns((t) => [...t, { role: "assistant", text: "Okay. Your plan stays as it is.", local: true }]);
+      notify("Your plan stays as it is.");
     });
   }
 
-  const planned = goals.reduce((s, g) => s + dailyMinutes(g), 0);
-
   return (
     <>
-      {toast > 0 && <Toast key={toast}>Your plan is updated.</Toast>}
+      {toast && <Toast key={toast.n}>{toast.text}</Toast>}
 
-      <header className="flex flex-col gap-3">
-        <p className="t-meta text-muted-foreground">Qamah Agent</p>
-        <h1 className="t-display">When life changes, adjust.</h1>
+      {/* 1. Where you are: a big word, one line, and the day's minutes. */}
+      <header className="grid gap-6 lg:grid-cols-12 lg:items-end">
+        <div className="flex flex-col gap-3 lg:col-span-7">
+          <p className="t-meta text-muted-foreground">Qamah Agent</p>
+          <h1 className="font-display text-[clamp(56px,7vw,96px)] font-medium leading-[0.95]">Adjust.</h1>
+          <p className="t-body max-w-[420px] text-muted-foreground">Plan for your weakest self.</p>
+        </div>
+        <div className="flex items-baseline gap-2 lg:col-span-5 lg:justify-end">
+          <span className="t-figure text-[56px]">{planned}</span>
+          <span className="t-meta text-muted-foreground">{available ? `of ${available} min a day` : "min a day"}</span>
+        </div>
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-12">
-        {/* The notebook */}
-        <section aria-label="Talk it through" className="flex flex-col gap-6 rounded-3xl bg-surface p-6 text-ink md:p-8 lg:col-span-5">
-          <h2 className="t-title">How are your days now?</h2>
-
-          {turns.length === 0 && (
-            <div className="flex flex-wrap gap-2">
-              {STARTERS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => send(s)}
-                  disabled={thinking}
-                  className="sweep min-h-10 rounded-full bg-wash-strong px-4 text-left font-label text-[14px] font-medium text-ink transition-transform duration-200 hover:-translate-y-0.5 [--sweep:var(--color-maroon)] [--sweep-fg:var(--color-parchment)] disabled:opacity-50"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {turns.length > 0 && (
-            <ol className="flex flex-col gap-5" aria-live="polite">
-              {turns.map((t, i) => (
-                <li key={i} className="rise-in grid grid-cols-[56px_minmax(0,1fr)] gap-3">
-                  <span className="t-meta pt-1 text-muted-foreground">{t.role === "user" ? "You" : "Qamah"}</span>
-                  {t.role === "user" ? (
-                    <p className="t-letter">{t.text}</p>
-                  ) : (
-                    <div className="flex flex-col gap-3">
-                      <p className="t-body">{t.text}</p>
-                      {t.notice && <p className="t-ui underline decoration-2 underline-offset-4">{t.notice}</p>}
-                      {t.asks && t.asks.length > 0 && (
-                        <ul className="flex flex-col gap-1">
-                          {t.asks.map((a) => (
-                            <li key={a} className="t-ui font-medium">
-                              {a}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {t.trace && t.trace.length > 0 && (
-                        <ul aria-label="What Qamah looked at" className="flex flex-wrap gap-1.5">
-                          {t.trace.map((x) => (
-                            <li key={x.label} className="t-meta rounded-lg bg-wash px-2.5 py-1 text-muted-foreground">
-                              {x.label}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-              {thinking && (
-                <li className="grid grid-cols-[56px_minmax(0,1fr)] gap-3">
-                  <span className="t-meta pt-1 text-muted-foreground">Qamah</span>
-                  <p className="t-body text-muted-foreground motion-safe:animate-pulse">Reading your plan…</p>
-                </li>
-              )}
-            </ol>
-          )}
-          <div ref={endRef} />
-
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(draft);
-            }}
+      {/* 2. The one question, on the maroon band. */}
+      <section
+        aria-label="How are your days now?"
+        className="on-maroon flex flex-col gap-5 rounded-[28px] bg-maroon p-7 text-parchment md:p-10"
+      >
+        <h2 className="font-display text-[clamp(28px,3.2vw,42px)] font-medium leading-[1.12]">How are your days now?</h2>
+        <div className="flex flex-wrap gap-2">
+          {QUICK.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={thinking}
+              onClick={() => send(q)}
+              className="sweep min-h-10 rounded-xl bg-wash-strong px-4 font-label text-[14px] font-medium text-parchment transition-transform duration-200 hover:-translate-y-0.5 active:scale-x-[1.06] active:scale-y-[0.88] disabled:opacity-50 [--sweep:var(--color-parchment)] [--sweep-fg:var(--color-maroon)]"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+        <form
+          className="flex items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(draft);
+          }}
+        >
+          <label htmlFor="agent-note" className="sr-only">
+            In your words
+          </label>
+          <textarea
+            id="agent-note"
+            value={draft}
+            maxLength={1000}
+            rows={1}
+            placeholder="Or in your words…"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            className="min-h-12 flex-1 resize-none border-0 border-b-2 border-rule bg-transparent px-0 py-3 text-[17px] text-parchment placeholder:text-faint focus:border-parchment focus:outline-none"
+          />
+          <Button
+            type="submit"
+            variant={proposal ? "secondary" : "primary"}
+            size="icon"
+            disabled={thinking || !draft.trim()}
+            aria-label="Send"
           >
-            <label htmlFor="agent-note" className="sr-only">
-              Your note
-            </label>
-            <Textarea
-              id="agent-note"
-              personal
-              value={draft}
-              maxLength={1000}
-              rows={3}
-              placeholder="This week I…"
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onKeyDown}
-              className="min-h-24"
-            />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant={proposal ? "secondary" : "primary"} arrow disabled={thinking || !draft.trim()}>
-                {thinking ? "Thinking…" : "Send"}
-              </Button>
-              {error && <ErrorText>{error}</ErrorText>}
-            </div>
-          </form>
-        </section>
+            →
+          </Button>
+        </form>
+      </section>
 
-        {/* The plan, or the suggestion */}
-        <section ref={proposalRef} aria-label="Your plan" className="flex scroll-mt-20 flex-col gap-4 lg:col-span-7">
-          {proposal ? (
-            <ProposalCard
-              proposal={proposal}
-              source={source}
-              available={available}
-              deciding={deciding}
-              error={decisionError}
-              onApprove={approve}
-              onReject={reject}
-            />
-          ) : applied ? (
-            <Applied changes={applied} />
-          ) : (
-            <PlanNow goals={goals} planned={planned} available={available} error={decisionError} />
+      {/* 3. The plan (or the suggestion, in place) beside Qamah's answer. */}
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <Card as="section" padding="none" className="flex flex-col lg:col-span-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-7 md:px-8 md:pt-8">
+            <div className="flex flex-col gap-1">
+              <span className="t-meta text-muted-foreground">{proposal ? "Suggested" : "Your plan"}</span>
+              <h2 className="t-heading">{proposal ? "A lighter plan" : "As it is now"}</h2>
+            </div>
+            {proposal && <MinutesChange changes={proposal.changes} />}
+          </div>
+
+          <ol className="flex flex-col">
+            {proposal
+              ? proposal.changes.map((c, i) => <ChangeRow key={c.commitment_id} change={c} first={i === 0} />)
+              : goals.map((g, i) => <GoalRow key={g.id} goal={g} first={i === 0} />)}
+          </ol>
+
+          {proposal && (
+            <div className="flex flex-wrap items-center gap-3 px-6 pt-2 pb-7 md:px-8 md:pb-8">
+              <Button variant="primary" arrow={!deciding} disabled={deciding} onClick={approve}>
+                {deciding ? "Saving…" : "Approve"}
+              </Button>
+              <Button variant="ghost" disabled={deciding} onClick={reject}>
+                Not now
+              </Button>
+            </div>
           )}
-        </section>
+          {error && (
+            <div className="px-6 pb-7 md:px-8">
+              <ErrorText>{error}</ErrorText>
+            </div>
+          )}
+        </Card>
+
+        <aside aria-live="polite" className="flex flex-col gap-4 lg:col-span-4">
+          {(thinking || reply) && (
+            <section className="rise-in flex flex-col gap-4 rounded-[28px] bg-wash p-6">
+              {asked && <p className="t-ui text-muted-foreground">“{asked}”</p>}
+              {thinking ? (
+                <p className="t-body motion-safe:animate-pulse">Reading your plan…</p>
+              ) : (
+                reply && (
+                  <>
+                    <p className="t-body">{reply.text}</p>
+                    {reply.asks[0] && <p className="t-ui font-medium">{reply.asks[0]}</p>}
+                    {reply.notice && <p className="t-meta underline decoration-2 underline-offset-4">{reply.notice}</p>}
+                    <p className="t-meta text-muted-foreground" title={reply.trace.map((t) => t.label).join(" · ")}>
+                      {reply.by}
+                    </p>
+                  </>
+                )
+              )}
+            </section>
+          )}
+        </aside>
       </div>
     </>
   );
@@ -256,150 +231,73 @@ export function AgentScreen({
 
 /* ------------------------------------------------------------------ */
 
-function PlanNow({ goals, planned, available, error }: { goals: Goal[]; planned: number; available: number | null; error: string | null }) {
+/** A goal as Today shows it: when, what, the backup, and the minutes. */
+function GoalRow({ goal: g, first }: { goal: Goal; first: boolean }) {
+  const backupNow = g.plan_version === "backup";
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-wash p-6 md:p-8">
-      <div className="flex items-end justify-between gap-4">
-        <h2 className="t-title">Your plan now</h2>
-        <span className="flex items-baseline gap-1.5">
-          <span className="t-figure text-[40px]">{planned}</span>
-          <span className="t-meta text-muted-foreground">{available ? `of ${available} min` : "min"}</span>
-        </span>
-      </div>
-      {error && <ErrorText>{error}</ErrorText>}
-      <ul className="flex flex-col gap-3">
-        {goals.map((g) => (
-          <li key={g.id} className="flex flex-col gap-1 rounded-[20px] bg-wash-strong p-5">
-            <span className="t-meta text-muted-foreground">
-              {SLOT_LABELS[g.slot]}
-              {g.plan_version === "backup" ? " · On the backup" : ""}
-            </span>
-            <span className="t-title">
-              {g.goal} · {g.goal_minutes} min
-            </span>
-            <span className="t-ui text-muted-foreground">
-              Hard day: {g.backup} · {g.backup_minutes} min
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ProposalCard({
-  proposal,
-  source,
-  available,
-  deciding,
-  error,
-  onApprove,
-  onReject,
-}: {
-  proposal: Proposal;
-  source: { ai: boolean; model: string | null } | null;
-  available: number | null;
-  deciding: boolean;
-  error: string | null;
-  onApprove: () => void;
-  onReject: () => void;
-}) {
-  const before = proposal.changes.reduce((s, c) => s + dailyMinutes(c.before), 0);
-  const after = proposal.changes.reduce((s, c) => s + dailyMinutes(c.after), 0);
-
-  return (
-    <article className="rise-in flex flex-col gap-6 rounded-3xl bg-surface p-6 text-ink md:p-8">
-      <div className="flex flex-col gap-2">
+    <li
+      className={`grid gap-3 px-6 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start md:px-8 ${first ? "" : "border-t-2 border-rule"}`}
+    >
+      <div className="flex min-w-0 flex-col gap-1.5">
         <span className="t-meta text-muted-foreground">
-          Suggested change · {source?.ai === false ? "simple planner" : "Qamah Agent"}
+          {SLOT_LABELS[g.slot]}
+          {backupNow ? " · Backup for now" : ""}
         </span>
-        <h2 className="t-heading">{proposal.summary}</h2>
+        <h3 className="t-title">{backupNow ? g.backup : g.goal}</h3>
+        <span className="t-ui text-muted-foreground">{backupNow ? `The goal: ${g.goal}` : `Backup: ${g.backup}`}</span>
       </div>
-
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="t-meta text-muted-foreground">These goals, each day</span>
-        <span className="t-figure text-[32px] text-muted-foreground line-through decoration-2">{before}</span>
-        <span aria-hidden="true" className="t-title">→</span>
-        <span className="t-figure text-[40px]">{after}</span>
-        <span className="t-meta text-muted-foreground">min{available ? ` · you planned for ${available}` : ""}</span>
-      </div>
-
-      <ol className="flex flex-col gap-3">
-        {proposal.changes.map((c) => (
-          <li key={c.commitment_id} className="flex flex-col gap-4 rounded-[20px] bg-wash p-5">
-            {c.intention && <span className="t-meta text-muted-foreground">{c.intention}</span>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Side label="Now" fields={c.before} other={c.after} />
-              <Side label="Suggested" fields={c.after} other={c.before} highlight />
-            </div>
-            <p className="t-ui">
-              <span className="font-semibold">Why: </span>
-              {c.reason}
-            </p>
-          </li>
-        ))}
-      </ol>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" arrow disabled={deciding} onClick={onApprove}>
-            {deciding ? "Saving…" : "Approve"}
-          </Button>
-          <Button variant="ghost" disabled={deciding} onClick={onReject}>
-            Not now
-          </Button>
-        </div>
-        <p className="t-meta text-muted-foreground">Nothing changes until you approve.</p>
-        {error && <ErrorText>{error}</ErrorText>}
-      </div>
-    </article>
+      <span className="flex items-baseline gap-1">
+        <span className="t-figure text-[36px]">{dailyMinutes(g)}</span>
+        <span className="t-meta text-muted-foreground">min</span>
+      </span>
+    </li>
   );
 }
 
-/** One side of a before/after pair. Values that differ are underlined in maroon. */
-function Side({ label, fields: f, other, highlight = false }: { label: string; fields: PlanFields; other: PlanFields; highlight?: boolean }) {
-  const mark = (changed: boolean) => (highlight && changed ? "underline decoration-maroon decoration-2 underline-offset-4" : "");
-  const following = f.plan_version === "backup" ? "The backup, for now" : "The full plan";
+/** A suggested change, in the same row shape: the new plan, the old minutes struck through, one line of why. */
+function ChangeRow({ change: c, first }: { change: StoredChange; first: boolean }) {
+  const a = c.after;
+  const b = c.before;
+  const backupNow = a.plan_version === "backup";
+  const was = dailyMinutes(b);
+  const now = dailyMinutes(a);
+  const slotChanged = a.slot !== b.slot;
+  const backupChanged = a.backup !== b.backup || a.backup_minutes !== b.backup_minutes;
   return (
-    <div className={`flex flex-col gap-2 rounded-2xl p-4 ${highlight ? "bg-parchment" : "bg-wash"}`}>
-      <span className="t-meta text-muted-foreground">{label}</span>
-      <span className="t-ui">
-        <span className={mark(f.goal !== other.goal)}>{f.goal}</span> ·{" "}
-        <span className={mark(f.goal_minutes !== other.goal_minutes)}>{f.goal_minutes} min</span>
+    <li
+      className={`rise-in grid gap-3 px-6 py-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start md:px-8 ${first ? "" : "border-t-2 border-rule"}`}
+    >
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="t-meta text-muted-foreground">
+          <span className={slotChanged ? "underline decoration-maroon decoration-2 underline-offset-4" : ""}>
+            {SLOT_LABELS[a.slot]}
+          </span>
+          {backupNow ? " · Backup for now" : ""}
+        </span>
+        <h3 className="t-title">{backupNow ? a.backup : a.goal}</h3>
+        {!backupNow && backupChanged && (
+          <span className="t-ui text-muted-foreground">
+            Backup: {a.backup} · {a.backup_minutes} min
+          </span>
+        )}
+        <span className="t-ui">{c.reason}</span>
+      </div>
+      <span className="flex items-baseline gap-2">
+        {was !== now && <span className="t-meta text-muted-foreground line-through decoration-2">{was}</span>}
+        <span className="t-figure text-[36px]">{now}</span>
+        <span className="t-meta text-muted-foreground">min</span>
       </span>
-      <span className="t-ui text-muted-foreground">
-        Hard day: <span className={mark(f.backup !== other.backup)}>{f.backup}</span> ·{" "}
-        <span className={mark(f.backup_minutes !== other.backup_minutes)}>{f.backup_minutes} min</span>
-      </span>
-      <span className="t-meta">
-        <span className={mark(f.slot !== other.slot)}>{SLOT_LABELS[f.slot]}</span>
-        {" · "}
-        <span className={mark(f.plan_version !== other.plan_version)}>{following}</span>
-        {f.days_per_week < 7 || other.days_per_week < 7 ? (
-          <>
-            {" · "}
-            <span className={mark(f.days_per_week !== other.days_per_week)}>{f.days_per_week} days a week</span>
-          </>
-        ) : null}
-      </span>
-    </div>
+    </li>
   );
 }
 
-function Applied({ changes }: { changes: StoredChange[] }) {
+function MinutesChange({ changes }: { changes: StoredChange[] }) {
+  const before = changes.reduce((s, c) => s + dailyMinutes(c.before), 0);
+  const after = changes.reduce((s, c) => s + dailyMinutes(c.after), 0);
+  if (before === after) return null;
   return (
-    <div className="on-maroon rise-in flex flex-col gap-5 rounded-3xl bg-maroon p-6 text-parchment md:p-8">
-      <h2 className="t-heading">Your plan is updated.</h2>
-      <ul className="flex flex-col gap-2">
-        {changes.map((c) => (
-          <li key={c.commitment_id} className="t-ui">
-            {c.after.plan_version === "backup" ? c.after.backup : c.after.goal} · {dailyMinutes(c.before)} → {dailyMinutes(c.after)} min
-          </li>
-        ))}
-      </ul>
-      <ButtonLink href="/plan" variant="primary" arrow className="self-start">
-        See your plan
-      </ButtonLink>
-    </div>
+    <span className="t-meta text-muted-foreground">
+      {before} → {after} min
+    </span>
   );
 }

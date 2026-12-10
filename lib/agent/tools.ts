@@ -417,7 +417,7 @@ export const MODEL_TOOLS: ToolDefinition[] = [
       parameters: {
         type: "object",
         properties: {
-          summary: { type: "string", description: "One or two plain sentences: what changes overall and why." },
+          summary: { type: "string", description: "One short sentence: what changes overall." },
           changes: {
             type: "array",
             minItems: 1,
@@ -433,7 +433,7 @@ export const MODEL_TOOLS: ToolDefinition[] = [
                 slot: { type: "string", enum: [...SLOTS] },
                 plan_version: { type: "string", enum: ["goal", "backup"], description: "'backup' makes the difficult-day version the plan for now." },
                 days_per_week: { type: "integer", minimum: 1, maximum: 7 },
-                reason: { type: "string", description: "Why this change, in one sentence addressed to the person." },
+                reason: { type: "string", description: "Why, in at most 12 plain words addressed to the person." },
               },
               required: ["commitment_id", "reason"],
               additionalProperties: false,

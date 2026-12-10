@@ -106,7 +106,7 @@ export function fallbackProposal(
       backupMinutes = nice(Math.max(1, Math.min(10, Math.round(c.goal_minutes * 0.3))));
       if (backupMinutes < c.backup_minutes) {
         change.backup_minutes = backupMinutes;
-        reasons.push(`the backup took ${c.backup_minutes} of ${c.goal_minutes} min, so it couldn't carry a hard day; ${backupMinutes} min can`);
+        reasons.push(`a smaller backup for hard days`);
       } else backupMinutes = c.backup_minutes;
     }
 
@@ -116,22 +116,18 @@ export function fallbackProposal(
 
     if (switchToBackup) {
       change.plan_version = "backup";
-      reasons.push(
-        struggling
-          ? `recent check-ins show this one has been hard, and ${why}: the backup becomes the plan for now`
-          : `${why}, so the backup becomes the plan for now`,
-      );
+      reasons.push(struggling ? `it's been hard lately, so the backup for now` : `${why}, so the backup for now`);
     } else if (over && c.plan_version === "goal") {
       const target = nice(Math.max(backupMinutes, Math.round(c.goal_minutes * scale)));
       if (target < c.goal_minutes) {
         change.goal_minutes = target;
         if (backupMinutes > target) change.backup_minutes = nice(Math.max(1, Math.floor(target / 3)));
-        reasons.push(`${why}: ${target} min instead of ${c.goal_minutes} keeps it going without crowding the day`);
+        reasons.push(`${why}, so a shorter version`);
       }
     }
 
     if (reasons.length > 0) {
-      const text = reasons.join("; ");
+      const text = reasons.join(", and ");
       change.reason = text.charAt(0).toUpperCase() + text.slice(1) + ".";
       changes.push(change);
     }
@@ -139,7 +135,7 @@ export function fallbackProposal(
 
   if (changes.length === 0) return null;
   return {
-    summary: `A lighter plan because ${why}. Keep every goal, make each one smaller.`,
+    summary: `A lighter plan, because ${why}.`,
     changes,
   };
 }
@@ -147,24 +143,11 @@ export function fallbackProposal(
 /** The fallback's reply, in Qamah's voice, honest about what it knows. */
 export function fallbackReply(signals: Signals, analysis: PlanAnalysis, hasProposal: boolean): { reply: string; asks: string[] } {
   const parts: string[] = [];
-  if (!analysis.has_checkin_data) {
-    parts.push(
-      analysis.phase === "before"
-        ? "Ramadan hasn't started, so there are no check-ins yet. I'm going on your plan and what you told me."
-        : "You haven't checked in during these days, so I'm going on your plan and what you told me.",
-    );
-  } else {
-    const hard = analysis.goals.filter((g) => g.struggling).map((g) => `"${g.goal}"`);
-    if (hard.length) parts.push(`Your check-ins show ${hard.join(" and ")} has been hard lately.`);
-  }
-  if (analysis.available_minutes !== null) {
-    parts.push(`Your plan takes ${analysis.planned_minutes} min a day; ${analysis.available_source === "said_now" ? "you said you have" : "you planned for"} ${analysis.available_minutes}.`);
-  }
-  if (hasProposal) parts.push("Here's a lighter version. Nothing changes until you approve it.");
-  else if (signals.better) parts.push("That's good to hear. Your plan can stay as it is.");
-  else parts.push("Your plan already fits what you described, so I'd keep it as it is.");
-
+  if (!analysis.has_checkin_data) parts.push("I can't see any check-ins yet.");
+  if (hasProposal) parts.push("Here's a lighter plan. Nothing changes until you approve.");
+  else if (signals.better) parts.push("Good to hear. Your plan can stay.");
+  else parts.push("Your plan already fits. I'd keep it.");
   const asks: string[] = [];
-  if (!signals.available_minutes && !signals.better) asks.push("How many minutes a day do you realistically have now?");
+  if (!signals.available_minutes && !signals.better) asks.push("How many minutes a day do you have now?");
   return { reply: parts.join(" "), asks };
 }
